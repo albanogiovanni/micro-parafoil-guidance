@@ -1,0 +1,8 @@
+prueba,valor,unidad
+float_mul_suma,49.0,MFLOPS
+double_mul_suma,5.7,MFLOPS
+float_div,93.33,ns/op
+float_sqrt,103.33,ns/op
+int32_mul_suma,200.0,MOPS
+memcpy,256.5,MB/s
+lectura_dispersa,33.36,ns/elem

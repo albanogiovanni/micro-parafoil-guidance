@@ -1,0 +1,6 @@
+escenario,corridas,dist_media_m,dist_min_m,dist_max_m,lejos
+40N_60E_w4E,10,51.80,43.11,66.18,10
+200N_150W_w4.7,10,3.69,1.64,7.76,0
+300S_250W_w4,10,5.47,1.55,13.04,0
+sobre_blanco_sin_viento,10,7.43,3.47,9.32,0
+cizalladura_rafagas,10,16.63,2.46,34.50,5

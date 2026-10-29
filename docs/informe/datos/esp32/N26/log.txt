@@ -1,0 +1,267 @@
+=== micro-parafoil-guidance: banco de pruebas ===
+plataforma ESP32 DevKit, PG_N=26, PG_MAX_ITER=50, RUNS=10
+PLAT,placa,ESP32 DevKit
+PLAT,cpu,Xtensa LX6
+PLAT,mhz,240
+PLAT,ram_kb,520
+PLAT,compilador,15.2.0
+PLAT,pg_n,26
+PLAT,runs,10
+PLAT,cold_repeat,5
+
+--- 0. Potencia de calculo ---
+CPU,float_mul_suma,80.0,MFLOPS
+CPU,double_mul_suma,3.0,MFLOPS
+CPU,float_div,203.23,ns/op
+CPU,float_sqrt,282.44,ns/op
+CPU,int32_mul_suma,239.9,MOPS
+CPU,memcpy,377.0,MB/s
+CPU,lectura_dispersa,22.98,ns/elem
+pg_guidance_init: OK en 9.4 ms
+
+--- 1. Memoria ---
+MEM,sizeof_guidance,8152
+MEM,sizeof_trajectory,936
+MEM,heap_qoco,85183
+MEM,heap_libre,192328
+
+--- 2. Plan en frio: cansat (40 m N, 60 m E, 500 m, viento 4 m/s) ---
+ITER,cansat,1,1,87886.9,19,155127.7
+ITER,cansat,2,1,78102,21,169653.9
+ITER,cansat,3,1,67791.8,21,169145.8
+ITER,cansat,4,1,57327.3,24,195273.2
+ITER,cansat,5,1,47301.3,23,191037.3
+ITER,cansat,6,1,38769.5,19,152171.2
+ITER,cansat,7,1,33305.4,17,134414.7
+ITER,cansat,8,1,30039.5,18,139665.3
+ITER,cansat,9,1,24828.3,19,151270.0
+ITER,cansat,10,1,17860.1,20,157857.0
+ITER,cansat,11,1,9636.19,19,149312.8
+ITER,cansat,12,1,347.972,27,185187.8
+ITER,cansat,13,1,3.77662,9,68751.0
+ITER,cansat,14,1,2.17805,9,65030.1
+ITER,cansat,15,1,1.00014,9,65478.2
+ITER,cansat,16,1,0.277528,9,63627.9
+ITER,cansat,17,1,0.0594501,10,71345.5
+ITER,cansat,18,1,0.0580364,9,68226.8
+ITER,cansat,19,2,0.194059,14,103264.3
+ITER,cansat,20,2,0.198989,12,83841.8
+TRAJ,cansat,0,0.000,40.000,60.000,8.0000,0.0000,8.0000,0.00625
+TRAJ,cansat,1,4.049,72.369,76.605,7.9896,0.2026,7.9921,-0.00583
+TRAJ,cansat,2,8.098,104.707,93.238,7.9844,0.0138,7.9843,-0.01663
+TRAJ,cansat,3,12.146,136.983,108.401,7.9594,-0.5238,7.9765,-0.02732
+TRAJ,cansat,4,16.195,168.976,120.701,7.8448,-1.4004,7.9687,-0.03728
+TRAJ,cansat,5,20.244,200.113,128.865,7.5358,-2.5669,7.9609,-0.04628
+TRAJ,cansat,6,24.293,229.364,131.906,6.9139,-3.9310,7.9532,-0.05414
+TRAJ,cansat,7,28.341,255.258,129.318,5.8771,-5.3470,7.9454,-0.05979
+TRAJ,cansat,8,32.390,276.067,121.317,4.4020,-6.6054,7.9377,-0.06338
+TRAJ,cansat,9,36.439,290.151,108.943,2.5552,-7.5071,7.9300,-0.06456
+TRAJ,cansat,10,40.488,296.339,93.936,0.5017,-7.9065,7.9223,-0.06298
+TRAJ,cansat,11,44.536,294.255,78.405,-1.5314,-7.7651,7.9146,-0.05855
+TRAJ,cansat,12,48.585,284.420,64.360,-3.3269,-7.1731,7.9070,-0.05175
+TRAJ,cansat,13,52.634,268.064,53.260,-4.7527,-6.3098,7.8994,-0.04322
+TRAJ,cansat,14,56.683,246.744,45.802,-5.7787,-5.3747,7.8918,-0.03346
+TRAJ,cansat,15,60.731,221.992,41.932,-6.4480,-4.5369,7.8842,-0.02316
+TRAJ,cansat,16,64.780,195.095,41.031,-6.8388,-3.9079,7.8766,-0.01262
+TRAJ,cansat,17,68.829,167.033,42.129,-7.0230,-3.5496,7.8690,-0.00204
+TRAJ,cansat,18,72.878,138.553,44.077,-7.0453,-3.4882,7.8615,0.00855
+TRAJ,cansat,19,76.926,110.295,45.667,-6.9136,-3.7266,7.8540,0.01919
+TRAJ,cansat,20,80.975,82.946,45.716,-6.5965,-4.2490,7.8465,0.02968
+TRAJ,cansat,21,85.024,57.381,43.174,-6.0319,-5.0067,7.8390,0.04016
+TRAJ,cansat,22,89.073,34.782,37.257,-5.1317,-5.9160,7.8315,0.04995
+TRAJ,cansat,23,93.122,16.651,27.658,-3.8242,-6.8259,7.8240,0.05662
+TRAJ,cansat,24,97.170,4.549,14.824,-2.1540,-7.5138,7.8166,0.06516
+TRAJ,cansat,25,101.219,-0.000,0.000,-0.0932,-7.8088,7.8092,0.06516
+COLD,cansat,26,CONVERGED,20,18,328,2531.521,2531.506,2549.685,-0.000,0.000,0.000,-0.68,0.0002,0.217,101.22,4.049
+  CONVERGED, 20 iteraciones SCP (126.6 ms c/u), plan completo 2531.5 ms (mediana de 5), aterriza a 0.00 m, rumbo -0.7 deg
+
+--- 2. Plan en frio: paper (400 m N, 400 m E, 1200 m, viento variable) ---
+ITER,paper,1,1,351595,12,99401.7
+ITER,paper,2,1,346787,20,169851.2
+ITER,paper,3,1,338514,23,197143.3
+ITER,paper,4,1,328064,22,186334.2
+ITER,paper,5,1,316106,23,194984.3
+ITER,paper,6,1,301698,23,196603.1
+ITER,paper,7,1,285522,22,187580.3
+ITER,paper,8,1,268870,23,197729.2
+ITER,paper,9,1,250215,26,219626.6
+ITER,paper,10,1,230220,24,202706.8
+ITER,paper,11,1,210095,24,210139.6
+ITER,paper,12,1,189852,26,216150.2
+ITER,paper,13,1,168121,25,215291.3
+ITER,paper,14,1,146635,36,275566.8
+ITER,paper,15,1,124873,27,224577.6
+ITER,paper,16,1,101580,28,236701.4
+ITER,paper,17,1,79125.8,28,228209.3
+ITER,paper,18,1,57259.1,28,230374.2
+ITER,paper,19,1,35233.3,28,224087.4
+ITER,paper,20,1,16944.9,34,264558.3
+ITER,paper,21,1,2680.49,15,114913.0
+ITER,paper,22,1,2.79293,10,83807.1
+ITER,paper,23,1,1.8929,9,71971.9
+ITER,paper,24,1,1.19864,9,70105.5
+ITER,paper,25,1,0.762969,10,79225.5
+ITER,paper,26,1,0.568306,10,77819.8
+ITER,paper,27,1,0.555132,9,71452.6
+ITER,paper,28,1,0.552231,8,67420.8
+ITER,paper,29,2,0.617648,11,92502.4
+ITER,paper,30,2,0.63144,11,94360.5
+ITER,paper,31,2,0.612967,12,101143.7
+ITER,paper,32,2,0.629807,11,95281.3
+ITER,paper,33,2,0.623805,11,96677.5
+TRAJ,paper,0,0.000,400.000,400.000,18.5000,0.0000,18.5000,-0.06518
+TRAJ,paper,1,6.258,532.042,362.476,16.8378,-7.5456,18.4550,-0.07363
+TRAJ,paper,2,12.515,642.767,275.530,11.4240,-14.4397,18.4103,-0.07775
+TRAJ,paper,3,18.773,715.152,158.106,2.9274,-18.1357,18.3658,-0.07654
+TRAJ,paper,4,25.031,733.253,42.196,-6.1199,-17.2760,18.3216,-0.07012
+TRAJ,paper,5,31.289,704.518,-53.084,-13.0601,-12.7993,18.2777,-0.06008
+TRAJ,paper,6,37.546,640.521,-106.897,-16.8781,-6.9237,18.2340,-0.04843
+TRAJ,paper,7,43.804,554.739,-131.786,-18.1391,-1.4706,18.1906,-0.03667
+TRAJ,paper,8,50.062,465.707,-130.409,-17.9471,2.7312,18.1475,-0.02561
+TRAJ,paper,9,56.319,378.677,-108.369,-17.2343,5.5631,18.1046,-0.01545
+TRAJ,paper,10,62.577,291.466,-69.852,-16.5751,7.1894,18.0619,-0.00601
+TRAJ,paper,11,68.835,204.240,-27.434,-16.2548,7.7902,18.0195,0.00320
+TRAJ,paper,12,75.093,115.528,16.516,-16.3698,7.4447,17.9773,0.01286
+TRAJ,paper,13,81.350,14.959,62.854,-16.8772,6.0871,17.9354,0.02367
+TRAJ,paper,14,87.608,-87.160,104.845,-17.5529,3.5079,17.8937,0.03616
+TRAJ,paper,15,93.866,-186.009,122.614,-17.8507,-0.5607,17.8523,0.05047
+TRAJ,paper,16,100.123,-288.591,106.476,-16.7189,-6.1638,17.8111,0.06595
+TRAJ,paper,17,106.381,-376.770,40.814,-12.6469,-12.4935,17.7701,0.08080
+TRAJ,paper,18,112.639,-429.108,-58.335,-4.5682,-17.1382,17.7294,0.09174
+TRAJ,paper,19,118.897,-408.299,-172.209,6.1035,-16.6020,17.6889,0.09482
+TRAJ,paper,20,125.154,-336.895,-255.875,14.7468,-9.6955,17.6486,0.08967
+TRAJ,paper,21,131.412,-235.301,-293.911,17.6096,0.2736,17.6085,0.07805
+TRAJ,paper,22,137.670,-137.257,-268.695,15.1820,8.8352,17.5687,0.06463
+TRAJ,paper,23,143.927,-61.310,-198.796,10.2826,14.2064,17.5291,0.05142
+TRAJ,paper,24,150.185,-14.219,-104.469,5.1407,16.7178,17.4897,0.04573
+TRAJ,paper,25,156.443,0.000,-0.000,0.1345,17.4655,17.4505,0.04573
+COLD,paper,26,CONVERGED,33,28,638,5282.218,5282.190,5310.361,0.000,-0.000,0.000,-0.44,0.0169,0.677,156.44,6.258
+  CONVERGED, 33 iteraciones SCP (160.1 ms c/u), plan completo 5282.2 ms (mediana de 5), aterriza a 0.00 m, rumbo -0.4 deg
+
+--- 3. Vuelos simulados (5 escenarios x 10 corridas, GPS con ruido) ---
+RUN,escenario,corrida,dist_m,rumbo_err_deg,v_suelo,t_vuelo,t_primer_plan,plan_ms,plan_it,plan_estado,scp_ms_media,scp_ms_max,replans,replans_ok,replans_eps,replans_err,replan_ms_media,replan_ms_max,replan_it_media,ctrl_us_media,ctrl_us_max,wind_us_media,bloqueo_max_ms,bloqueo_total_s,ctrl_perdidos,cross_media_m,cross_max_m,viento_err
+RUN,40N_60E_w4E,0,4.69,7.5,3.88,101.2,23.2,2239.9,17,CONVERGED,131.71,202.21,7,7,0,0,460.1,556.0,5.9,5.5,91.6,16.8,2239.9,5.46,105,1.64,20.01,0.21
+  40N_60E_w4E              #0  aterrizo a   4.69 m, rumbo    +7 deg vs contra el viento, primer plan 2240 ms (17 it), 7 re-plans (max 556 ms), simulado en 5.6 s
+RUN,40N_60E_w4E,1,2.97,-5.4,3.85,101.2,23.2,2196.9,17,CONVERGED,129.18,198.60,7,7,0,0,556.0,1021.8,6.4,5.5,64.3,15.5,2197.0,6.09,117,2.23,18.33,0.20
+  40N_60E_w4E              #1  aterrizo a   2.97 m, rumbo    -5 deg vs contra el viento, primer plan 2197 ms (17 it), 7 re-plans (max 1022 ms), simulado en 6.2 s
+RUN,40N_60E_w4E,2,5.25,7.5,3.88,101.2,23.2,2204.0,17,CONVERGED,129.60,199.72,7,7,0,0,514.2,624.5,6.0,5.5,64.3,16.1,2204.0,5.81,111,2.23,19.88,0.08
+  40N_60E_w4E              #2  aterrizo a   5.25 m, rumbo    +8 deg vs contra el viento, primer plan 2204 ms (17 it), 7 re-plans (max 625 ms), simulado en 5.9 s
+RUN,40N_60E_w4E,3,0.67,-4.7,3.81,101.2,23.3,2277.7,17,CONVERGED,133.93,204.73,7,7,0,0,489.1,667.1,6.0,5.5,64.3,16.7,2277.8,5.71,110,1.89,18.89,0.06
+  40N_60E_w4E              #3  aterrizo a   0.67 m, rumbo    -5 deg vs contra el viento, primer plan 2278 ms (17 it), 7 re-plans (max 667 ms), simulado en 5.8 s
+RUN,40N_60E_w4E,4,3.44,0.6,3.81,101.2,23.3,2286.5,17,CONVERGED,134.45,200.96,7,7,0,0,566.0,839.3,7.1,5.5,64.3,14.7,2286.5,6.25,121,1.78,20.53,0.22
+  40N_60E_w4E              #4  aterrizo a   3.44 m, rumbo    +1 deg vs contra el viento, primer plan 2286 ms (17 it), 7 re-plans (max 839 ms), simulado en 6.4 s
+RUN,40N_60E_w4E,5,3.86,-6.5,3.86,101.2,23.4,2394.9,19,CONVERGED,126.00,196.35,7,7,0,0,505.2,684.3,5.9,5.5,64.3,16.3,2395.0,5.94,114,1.98,14.40,0.21
+  40N_60E_w4E              #5  aterrizo a   3.86 m, rumbo    -7 deg vs contra el viento, primer plan 2395 ms (19 it), 7 re-plans (max 684 ms), simulado en 6.1 s
+RUN,40N_60E_w4E,6,2.05,-5.6,3.85,101.2,23.2,2181.7,16,CONVERGED,136.30,203.53,7,7,0,0,491.7,571.5,5.7,5.5,64.3,15.2,2181.7,5.63,108,2.02,16.12,0.19
+  40N_60E_w4E              #6  aterrizo a   2.05 m, rumbo    -6 deg vs contra el viento, primer plan 2182 ms (16 it), 7 re-plans (max 571 ms), simulado en 5.8 s
+RUN,40N_60E_w4E,7,2.00,-19.6,4.26,101.2,23.3,2266.4,17,CONVERGED,133.27,199.64,7,7,0,0,531.4,1058.4,6.1,5.5,64.3,15.5,2266.4,5.99,116,1.42,19.77,0.14
+  40N_60E_w4E              #7  aterrizo a   2.00 m, rumbo   -20 deg vs contra el viento, primer plan 2266 ms (17 it), 7 re-plans (max 1058 ms), simulado en 6.1 s
+RUN,40N_60E_w4E,8,1.52,0.2,3.77,101.2,23.0,1998.2,15,CONVERGED,133.16,213.99,7,7,0,0,562.6,1157.5,6.4,5.5,64.3,16.8,1998.3,5.94,115,2.61,19.18,0.10
+  40N_60E_w4E              #8  aterrizo a   1.52 m, rumbo    +0 deg vs contra el viento, primer plan 1998 ms (15 it), 7 re-plans (max 1158 ms), simulado en 6.1 s
+RUN,40N_60E_w4E,9,1.85,-0.3,3.79,101.1,23.0,2019.9,15,CONVERGED,134.61,232.53,7,7,0,0,544.3,696.8,6.3,5.5,64.3,16.4,2020.0,5.83,113,2.54,16.80,0.10
+  40N_60E_w4E              #9  aterrizo a   1.85 m, rumbo    -0 deg vs contra el viento, primer plan 2020 ms (15 it), 7 re-plans (max 697 ms), simulado en 6.0 s
+SUM,40N_60E_w4E,10,2.83,0.67,5.25,0
+  => 40N_60E_w4E: distancia media 2.83 m (min 0.67, max 5.25), 0 de 10 a mas de 15 m
+
+RUN,200N_150W_w4.7,0,6.50,9.6,3.26,101.1,23.1,2062.2,18,CONVERGED,114.52,171.95,6,6,0,0,425.5,543.1,5.3,5.4,64.3,16.4,2062.2,4.62,88,1.69,12.04,0.17
+  200N_150W_w4.7           #0  aterrizo a   6.50 m, rumbo   +10 deg vs contra el viento, primer plan 2062 ms (18 it), 6 re-plans (max 543 ms), simulado en 4.7 s
+RUN,200N_150W_w4.7,1,5.11,5.0,3.11,101.1,23.2,2168.1,18,CONVERGED,120.40,190.39,6,6,0,0,430.6,496.2,5.5,5.4,64.3,16.4,2168.2,4.76,91,2.51,12.24,0.01
+  200N_150W_w4.7           #1  aterrizo a   5.11 m, rumbo    +5 deg vs contra el viento, primer plan 2168 ms (18 it), 6 re-plans (max 496 ms), simulado en 4.9 s
+RUN,200N_150W_w4.7,2,0.60,-1.3,3.14,101.1,23.2,2180.0,18,CONVERGED,121.07,189.91,7,7,0,0,431.2,478.8,5.4,5.5,64.3,16.9,2180.1,5.20,99,1.58,12.82,0.08
+  200N_150W_w4.7           #2  aterrizo a   0.60 m, rumbo    -1 deg vs contra el viento, primer plan 2180 ms (18 it), 7 re-plans (max 479 ms), simulado en 5.3 s
+RUN,200N_150W_w4.7,3,7.23,3.0,3.08,101.1,23.2,2151.2,18,CONVERGED,119.46,170.10,6,6,0,0,446.2,529.8,5.3,5.4,64.2,16.5,2151.2,4.83,94,2.30,15.34,0.03
+  200N_150W_w4.7           #3  aterrizo a   7.23 m, rumbo    +3 deg vs contra el viento, primer plan 2151 ms (18 it), 6 re-plans (max 530 ms), simulado en 5.0 s
+RUN,200N_150W_w4.7,4,3.77,2.7,3.12,101.1,23.1,2147.3,18,CONVERGED,119.25,172.12,6,6,0,0,444.5,529.5,5.7,5.4,64.3,16.4,2147.3,4.82,93,2.16,11.21,0.08
+  200N_150W_w4.7           #4  aterrizo a   3.77 m, rumbo    +3 deg vs contra el viento, primer plan 2147 ms (18 it), 6 re-plans (max 530 ms), simulado en 4.9 s
+RUN,200N_150W_w4.7,5,0.42,-4.1,3.17,101.1,23.3,2255.0,19,CONVERGED,118.64,185.74,7,7,0,0,453.8,534.8,5.4,5.5,64.3,16.8,2255.1,5.44,104,1.90,15.34,0.17
+  200N_150W_w4.7           #5  aterrizo a   0.42 m, rumbo    -4 deg vs contra el viento, primer plan 2255 ms (19 it), 7 re-plans (max 535 ms), simulado en 5.6 s
+RUN,200N_150W_w4.7,6,3.97,4.9,3.18,101.1,23.1,2107.7,18,CONVERGED,117.05,175.80,7,7,0,0,431.0,540.6,5.3,5.4,64.3,16.7,2107.8,5.13,99,1.61,12.44,0.12
+  200N_150W_w4.7           #6  aterrizo a   3.97 m, rumbo    +5 deg vs contra el viento, primer plan 2108 ms (18 it), 7 re-plans (max 541 ms), simulado en 5.3 s
+RUN,200N_150W_w4.7,7,4.40,4.1,3.16,101.1,23.1,2109.9,18,CONVERGED,117.17,174.58,7,7,0,0,466.0,700.3,5.4,5.5,64.3,16.8,2110.0,5.38,105,2.40,11.32,0.11
+  200N_150W_w4.7           #7  aterrizo a   4.40 m, rumbo    +4 deg vs contra el viento, primer plan 2110 ms (18 it), 7 re-plans (max 700 ms), simulado en 5.5 s
+RUN,200N_150W_w4.7,8,1.38,-9.2,3.25,101.1,23.4,2418.6,19,CONVERGED,127.25,264.40,7,7,0,0,484.6,680.4,5.7,5.5,64.3,16.8,2418.6,5.81,113,1.74,14.36,0.13
+  200N_150W_w4.7           #8  aterrizo a   1.38 m, rumbo    -9 deg vs contra el viento, primer plan 2419 ms (19 it), 7 re-plans (max 680 ms), simulado en 5.9 s
+RUN,200N_150W_w4.7,9,2.26,7.1,3.17,101.1,23.3,2285.9,18,CONVERGED,126.94,179.34,6,6,0,0,439.1,492.4,5.5,5.4,64.2,16.4,2285.9,4.92,94,1.70,10.94,0.16
+  200N_150W_w4.7           #9  aterrizo a   2.26 m, rumbo    +7 deg vs contra el viento, primer plan 2286 ms (18 it), 6 re-plans (max 492 ms), simulado en 5.1 s
+SUM,200N_150W_w4.7,10,3.56,0.42,7.23,0
+  => 200N_150W_w4.7: distancia media 3.56 m (min 0.42, max 7.23), 0 de 10 a mas de 15 m
+
+RUN,300S_250W_w4,0,1.33,-13.9,4.04,101.2,23.3,2339.5,17,CONVERGED,137.57,215.70,7,7,0,0,594.7,1267.8,6.7,5.5,64.3,16.2,2339.5,6.51,125,2.01,15.19,0.04
+  300S_250W_w4             #0  aterrizo a   1.33 m, rumbo   -14 deg vs contra el viento, primer plan 2339 ms (17 it), 7 re-plans (max 1268 ms), simulado en 6.6 s
+RUN,300S_250W_w4,1,2.63,7.1,3.84,101.2,23.4,2431.8,19,CONVERGED,127.94,219.66,6,6,0,0,532.7,935.1,6.2,5.4,64.3,15.5,2431.9,5.63,108,2.09,14.50,0.04
+  300S_250W_w4             #1  aterrizo a   2.63 m, rumbo    +7 deg vs contra el viento, primer plan 2432 ms (19 it), 6 re-plans (max 935 ms), simulado en 5.8 s
+RUN,300S_250W_w4,2,1.94,4.1,3.83,101.2,23.1,2126.4,16,CONVERGED,132.85,214.21,7,7,0,0,522.4,836.7,6.0,5.5,64.3,16.1,2126.5,5.79,111,1.73,15.58,0.12
+  300S_250W_w4             #2  aterrizo a   1.94 m, rumbo    +4 deg vs contra el viento, primer plan 2126 ms (16 it), 7 re-plans (max 837 ms), simulado en 5.9 s
+RUN,300S_250W_w4,3,2.62,-10.9,3.95,101.2,23.1,2099.7,15,CONVERGED,139.93,203.02,6,6,0,0,593.2,918.5,7.2,5.4,64.3,15.4,2099.8,5.66,109,2.55,14.12,0.12
+  300S_250W_w4             #3  aterrizo a   2.62 m, rumbo   -11 deg vs contra el viento, primer plan 2100 ms (15 it), 6 re-plans (max 919 ms), simulado en 5.8 s
+RUN,300S_250W_w4,4,2.70,0.6,3.80,101.2,23.1,2116.3,15,CONVERGED,141.03,223.47,7,7,0,0,471.6,636.7,5.7,5.5,64.3,16.3,2116.3,5.42,104,1.45,14.97,0.06
+  300S_250W_w4             #4  aterrizo a   2.70 m, rumbo    +1 deg vs contra el viento, primer plan 2116 ms (15 it), 7 re-plans (max 637 ms), simulado en 5.5 s
+RUN,300S_250W_w4,5,1.12,-0.3,3.81,101.2,23.2,2225.4,17,CONVERGED,130.86,215.20,6,6,0,0,567.1,904.5,6.8,5.4,64.3,15.6,2225.5,5.63,109,1.71,15.04,0.12
+  300S_250W_w4             #5  aterrizo a   1.12 m, rumbo    -0 deg vs contra el viento, primer plan 2225 ms (17 it), 6 re-plans (max 905 ms), simulado en 5.8 s
+RUN,300S_250W_w4,6,2.88,0.7,3.81,101.2,23.1,2097.9,15,CONVERGED,139.81,208.94,7,7,0,0,416.8,521.2,5.3,5.5,64.3,16.3,2097.9,5.02,95,1.77,12.29,0.18
+  300S_250W_w4             #6  aterrizo a   2.88 m, rumbo    +1 deg vs contra el viento, primer plan 2098 ms (15 it), 7 re-plans (max 521 ms), simulado en 5.1 s
+RUN,300S_250W_w4,7,2.71,-4.0,3.83,101.2,23.2,2212.3,16,CONVERGED,138.22,219.56,7,7,0,0,565.5,934.6,6.3,5.5,64.3,15.9,2212.4,6.17,119,2.17,15.45,0.09
+  300S_250W_w4             #7  aterrizo a   2.71 m, rumbo    -4 deg vs contra el viento, primer plan 2212 ms (16 it), 7 re-plans (max 935 ms), simulado en 6.3 s
+RUN,300S_250W_w4,8,4.62,0.1,3.78,101.2,23.1,2132.7,16,CONVERGED,133.25,212.20,6,6,0,0,524.2,685.3,6.2,5.5,64.3,16.2,2132.8,5.28,101,2.09,14.80,0.12
+  300S_250W_w4             #8  aterrizo a   4.62 m, rumbo    +0 deg vs contra el viento, primer plan 2133 ms (16 it), 6 re-plans (max 685 ms), simulado en 5.4 s
+RUN,300S_250W_w4,9,3.02,3.6,3.79,101.2,23.0,2017.8,15,CONVERGED,134.47,209.83,7,7,0,0,597.6,1295.3,6.6,5.5,64.3,16.2,2017.8,6.21,121,2.64,14.51,0.15
+  300S_250W_w4             #9  aterrizo a   3.02 m, rumbo    +4 deg vs contra el viento, primer plan 2018 ms (15 it), 7 re-plans (max 1295 ms), simulado en 6.3 s
+SUM,300S_250W_w4,10,2.55,1.12,4.62,0
+  => 300S_250W_w4: distancia media 2.55 m (min 1.12, max 4.62), 0 de 10 a mas de 15 m
+
+RUN,sobre_blanco_sin_viento,0,8.66,11.8,7.65,101.1,24.4,3350.4,32,CONVERGED,104.66,210.25,6,6,0,0,362.6,394.5,5.0,5.2,72.2,16.3,3350.5,5.53,107,2.02,11.35,0.13
+  sobre_blanco_sin_viento  #0  aterrizo a   8.66 m, rumbo   +12 deg vs contra el viento, primer plan 3350 ms (32 it), 6 re-plans (max 394 ms), simulado en 5.7 s
+RUN,sobre_blanco_sin_viento,1,6.60,12.0,7.79,101.2,24.3,3264.2,27,CONVERGED,120.86,247.63,7,7,0,0,478.6,935.0,5.7,5.3,75.7,15.9,3264.2,6.62,127,1.94,7.15,0.05
+  sobre_blanco_sin_viento  #1  aterrizo a   6.60 m, rumbo   +12 deg vs contra el viento, primer plan 3264 ms (27 it), 7 re-plans (max 935 ms), simulado en 6.7 s
+RUN,sobre_blanco_sin_viento,2,5.35,2.6,7.71,101.2,24.4,3393.3,35,CONVERGED,96.91,208.73,7,7,0,0,435.3,542.3,5.4,5.3,76.1,16.5,3393.3,6.44,124,2.14,10.84,0.11
+  sobre_blanco_sin_viento  #2  aterrizo a   5.35 m, rumbo    +3 deg vs contra el viento, primer plan 3393 ms (35 it), 7 re-plans (max 542 ms), simulado en 6.6 s
+RUN,sobre_blanco_sin_viento,3,4.92,15.2,7.81,101.1,23.9,2909.4,27,CONVERGED,107.71,238.70,7,7,0,0,422.7,663.1,5.3,5.3,75.6,16.3,2909.4,5.87,114,2.83,14.19,0.08
+  sobre_blanco_sin_viento  #3  aterrizo a   4.92 m, rumbo   +15 deg vs contra el viento, primer plan 2909 ms (27 it), 7 re-plans (max 663 ms), simulado en 6.0 s
+RUN,sobre_blanco_sin_viento,4,7.88,15.6,7.79,101.1,23.7,2714.1,26,CONVERGED,104.35,195.57,7,7,0,0,474.6,866.8,5.4,5.3,75.7,16.5,2714.1,6.04,117,2.55,13.86,0.19
+  sobre_blanco_sin_viento  #4  aterrizo a   7.88 m, rumbo   +16 deg vs contra el viento, primer plan 2714 ms (26 it), 7 re-plans (max 867 ms), simulado en 6.2 s
+RUN,sobre_blanco_sin_viento,5,4.51,2.6,7.81,101.2,23.7,2745.4,26,CONVERGED,105.55,213.00,7,7,0,0,472.1,803.1,6.1,5.3,75.7,16.3,2745.5,6.05,117,1.27,15.43,0.22
+  sobre_blanco_sin_viento  #5  aterrizo a   4.51 m, rumbo    +3 deg vs contra el viento, primer plan 2745 ms (26 it), 7 re-plans (max 803 ms), simulado en 6.2 s
+RUN,sobre_blanco_sin_viento,6,4.51,1.1,7.78,101.1,23.9,2867.8,28,CONVERGED,102.38,190.13,7,7,0,0,406.7,561.4,5.4,5.3,78.6,16.4,2867.9,5.72,111,1.78,15.26,0.06
+  sobre_blanco_sin_viento  #6  aterrizo a   4.51 m, rumbo    +1 deg vs contra el viento, primer plan 2868 ms (28 it), 7 re-plans (max 561 ms), simulado en 5.8 s
+RUN,sobre_blanco_sin_viento,7,6.93,0.2,7.76,101.1,23.8,2828.0,25,CONVERGED,113.08,224.17,7,7,0,0,419.0,494.6,5.3,5.3,75.7,16.3,2828.1,5.76,110,2.87,14.38,0.12
+  sobre_blanco_sin_viento  #7  aterrizo a   6.93 m, rumbo    +0 deg vs contra el viento, primer plan 2828 ms (25 it), 7 re-plans (max 495 ms), simulado en 5.9 s
+RUN,sobre_blanco_sin_viento,8,5.65,8.7,7.74,101.1,23.9,2880.5,26,CONVERGED,110.75,259.81,7,7,0,0,428.4,578.0,5.4,5.2,75.6,16.2,2880.5,5.88,114,2.43,14.27,0.14
+  sobre_blanco_sin_viento  #8  aterrizo a   5.65 m, rumbo    +9 deg vs contra el viento, primer plan 2881 ms (26 it), 7 re-plans (max 578 ms), simulado en 6.0 s
+RUN,sobre_blanco_sin_viento,9,4.92,-0.9,7.77,101.1,23.9,2894.0,26,CONVERGED,111.27,233.98,7,7,0,0,447.2,702.2,5.9,5.3,75.7,16.5,2894.0,6.03,117,2.38,17.27,0.13
+  sobre_blanco_sin_viento  #9  aterrizo a   4.92 m, rumbo    -1 deg vs contra el viento, primer plan 2894 ms (26 it), 7 re-plans (max 702 ms), simulado en 6.2 s
+SUM,sobre_blanco_sin_viento,10,5.99,4.51,8.66,0
+  => sobre_blanco_sin_viento: distancia media 5.99 m (min 4.51, max 8.66), 0 de 10 a mas de 15 m
+
+RUN,cizalladura_rafagas,0,5.65,-4.5,5.54,101.1,23.0,2034.6,15,CONVERGED,135.59,198.51,9,7,2,0,619.6,1027.8,6.7,5.4,75.8,17.0,2034.6,7.62,147,3.45,19.36,0.37
+  cizalladura_rafagas      #0  aterrizo a   5.65 m, rumbo    -5 deg vs contra el viento, primer plan 2035 ms (15 it), 9 re-plans (max 1028 ms), simulado en 7.8 s
+RUN,cizalladura_rafagas,1,10.90,-23.6,4.31,101.1,22.8,1753.5,13,CONVERGED,134.83,222.25,7,7,0,0,697.0,1018.8,7.7,5.4,75.8,17.0,1753.5,6.64,129,3.52,18.98,1.75
+  cizalladura_rafagas      #1  aterrizo a  10.90 m, rumbo   -24 deg vs contra el viento, primer plan 1753 ms (13 it), 7 re-plans (max 1019 ms), simulado en 6.8 s
+RUN,cizalladura_rafagas,2,3.27,-26.3,5.55,101.1,23.0,2016.4,16,CONVERGED,125.98,227.38,7,7,0,0,595.6,963.3,6.6,5.3,75.8,16.3,2016.5,6.19,119,3.23,16.12,0.48
+  cizalladura_rafagas      #2  aterrizo a   3.27 m, rumbo   -26 deg vs contra el viento, primer plan 2016 ms (16 it), 7 re-plans (max 963 ms), simulado en 6.4 s
+RUN,cizalladura_rafagas,3,7.52,21.2,5.22,101.1,23.3,2312.2,17,CONVERGED,135.96,203.47,7,7,0,0,576.9,849.5,6.3,5.3,75.8,16.3,2312.2,6.35,123,3.01,17.07,0.03
+  cizalladura_rafagas      #3  aterrizo a   7.52 m, rumbo   +21 deg vs contra el viento, primer plan 2312 ms (17 it), 7 re-plans (max 849 ms), simulado en 6.5 s
+RUN,cizalladura_rafagas,4,8.71,-12.4,3.98,101.1,23.0,1998.4,16,CONVERGED,124.85,197.18,7,7,0,0,584.7,950.9,6.6,5.3,76.2,16.7,1998.4,6.10,119,3.10,18.16,1.06
+  cizalladura_rafagas      #4  aterrizo a   8.71 m, rumbo   -12 deg vs contra el viento, primer plan 1998 ms (16 it), 7 re-plans (max 951 ms), simulado en 6.3 s
+RUN,cizalladura_rafagas,5,7.57,16.7,5.29,101.1,23.1,2057.4,16,CONVERGED,128.54,197.16,7,7,0,0,601.7,976.5,6.3,5.3,75.8,16.8,2057.4,6.27,121,2.97,12.89,0.31
+  cizalladura_rafagas      #5  aterrizo a   7.57 m, rumbo   +17 deg vs contra el viento, primer plan 2057 ms (16 it), 7 re-plans (max 976 ms), simulado en 6.5 s
+RUN,cizalladura_rafagas,6,18.98,8.5,6.11,101.0,23.2,2209.6,16,CONVERGED,138.05,197.99,7,7,0,0,724.7,969.9,7.7,5.3,75.8,16.6,2209.6,7.29,143,4.22,17.96,0.72
+  cizalladura_rafagas      #6  aterrizo a  18.98 m (!), rumbo    +8 deg vs contra el viento, primer plan 2210 ms (16 it), 7 re-plans (max 970 ms), simulado en 7.5 s
+RUN,cizalladura_rafagas,7,11.05,1.9,4.81,101.0,23.0,1992.8,15,CONVERGED,132.80,203.50,7,7,0,0,694.3,1087.5,7.0,5.3,75.8,16.8,1992.9,6.86,133,3.89,19.64,0.42
+  cizalladura_rafagas      #7  aterrizo a  11.05 m, rumbo    +2 deg vs contra el viento, primer plan 1993 ms (15 it), 7 re-plans (max 1088 ms), simulado en 7.0 s
+RUN,cizalladura_rafagas,8,8.68,9.2,6.20,101.1,23.2,2221.0,17,CONVERGED,130.60,214.81,7,7,0,0,476.8,592.2,5.7,5.3,75.8,16.7,2221.0,5.56,107,2.03,16.93,0.51
+  cizalladura_rafagas      #8  aterrizo a   8.68 m, rumbo    +9 deg vs contra el viento, primer plan 2221 ms (17 it), 7 re-plans (max 592 ms), simulado en 5.8 s
+RUN,cizalladura_rafagas,9,8.19,26.8,5.61,101.0,23.4,2352.2,18,CONVERGED,130.63,203.71,7,7,0,0,613.9,911.0,6.7,5.3,75.8,16.5,2352.3,6.65,131,2.93,17.84,0.59
+  cizalladura_rafagas      #9  aterrizo a   8.19 m, rumbo   +27 deg vs contra el viento, primer plan 2352 ms (18 it), 7 re-plans (max 911 ms), simulado en 6.8 s
+SUM,cizalladura_rafagas,10,9.05,3.27,18.98,1
+  => cizalladura_rafagas: distancia media 9.05 m (min 3.27, max 18.98), 1 de 10 a mas de 15 m
+
+--- Resumen ---
+distancia al blanco: media 4.80 m, max 18.98 m (50 vuelos)
+peor iteracion SCP:  264.4 ms
+peor re-plan:        1295.3 ms (= 6.48 m de altura a 5 m/s, 25 ciclos de control)
+peor controlador:    91.6 us (periodo 50 ms)
+MEM,pila_max,2448
+MEM,heap_qoco_pico,85183
+
+RESULTADO: OK
+FIN

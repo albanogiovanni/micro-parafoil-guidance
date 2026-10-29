@@ -30,6 +30,10 @@ los mismos `-DPG_N=...` / `-DPG_MAX_ITER=...` que usaste para la librería.
   correcciones hasta los servos. También la RAM y el tiempo por iteración en un STM32F411.
 - [docs/formulation.md](docs/formulation.md): cómo se pasó del paper al código (dónde está
   cada ecuación y qué se ajustó para que funcione en `float`).
+- [banco/README.md](banco/README.md): banco de pruebas que simula vuelos completos en la PC,
+  STM32F411, ESP32 y RP2350, y mide tiempos, memoria, potencia de cálculo y precisión.
+- [docs/informe_pg_n.md](docs/informe_pg_n.md): cuántos nodos usar (`PG_N`) en STM32F411, ESP32 y RP2350,
+  medido con el banco: velocidad, memoria, potencia de cálculo y precisión del aterrizaje.
 
 ## Código de terceros
 

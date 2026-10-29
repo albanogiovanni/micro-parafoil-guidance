@@ -1,0 +1,4 @@
+-std=gnu11
+-Icommon
+-I../include
+-DPG_N=21

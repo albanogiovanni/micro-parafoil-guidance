@@ -1,0 +1,9 @@
+clave,valor
+placa,STM32F411 @ 100 MHz (Black Pill)
+cpu,Cortex-M4F
+mhz,100
+ram_kb,128
+compilador,16.2.0
+pg_n,21
+runs,10
+cold_repeat,5

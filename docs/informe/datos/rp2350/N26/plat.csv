@@ -1,0 +1,9 @@
+clave,valor
+placa,RP2350 (Pico 2)
+cpu,Cortex-M33F
+mhz,150
+ram_kb,520
+compilador,16.2.0
+pg_n,26
+runs,10
+cold_repeat,5

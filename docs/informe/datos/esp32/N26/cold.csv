@@ -1,0 +1,3 @@
+escenario,N,estado,iter,etapa2_desde,solver_it_total,t_med_ms,t_min_ms,t_max_ms,land_n,land_e,dist_m,rumbo_err_deg,eps,max_turn_ratio,t_vuelo_s,dt_s
+cansat,26,CONVERGED,20,18,328,2531.521,2531.506,2549.685,-0.000,0.000,0.000,-0.68,0.0002,0.217,101.22,4.049
+paper,26,CONVERGED,33,28,638,5282.218,5282.190,5310.361,0.000,-0.000,0.000,-0.44,0.0169,0.677,156.44,6.258

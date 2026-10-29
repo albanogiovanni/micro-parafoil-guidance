@@ -1,0 +1,2 @@
+   text	   data	    bss	    dec	    hex	filename
+ 114428	      0	   8364	 122792	  1dfa8	/home/pc/workspace/micro-parafoil-guidance/banco/ports/rp2350/build/N11/banco.elf
