@@ -1,0 +1,4 @@
+-std=gnu11
+-Isrc
+-I../include
+-DPG_N=21

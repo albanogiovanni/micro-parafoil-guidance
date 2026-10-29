@@ -1,0 +1,127 @@
+# Banco de pruebas en STM32F411: simula vuelos completos en la placa y mide
+# tiempos de cálculo, tiempos de reacción y precisión del aterrizaje.
+#
+#   make                  firmware (build/arm/stm32test.elf/.bin/.hex)
+#   make host && ./build/host/stm32test    el mismo banco en la PC
+#   make flash            graba con FLASHER=dfu (por defecto), stlink u openocd
+#   make read-log         lee por DFU el log que quedó en la flash (sin adaptador serie)
+#   make BOARD=nucleo     LED en PA5 (Nucleo-F411RE); por defecto PC13 (Black Pill)
+#   make PG_N=21 RUNS=3 TRACE=1
+#   make clean
+
+PG_N     ?= 21
+RUNS     ?= 3
+TRACE    ?= 0
+BOARD    ?= blackpill
+FLASHER  ?= dfu
+
+ROOT     := ..
+BUILD    := build
+ARM_DIR  := $(BUILD)/arm
+HOST_DIR := $(BUILD)/host
+
+APP_DEFS := -DPG_N=$(PG_N) -DRUNS=$(RUNS) -DTRACE=$(TRACE)
+APP_INC  := -Isrc -I$(ROOT)/include
+APP_WARN := -Wall -Wextra -Wshadow
+COMMON   := src/main.c src/sim.c src/flight.c src/out.c
+
+# --- STM32F411 (Cortex-M4F, 100 MHz) ----------------------------------------
+CROSS    := arm-none-eabi-
+ARM_CC   := $(CROSS)gcc
+ARM_AR   := $(CROSS)ar
+OBJCOPY  := $(CROSS)objcopy
+SIZE     := $(CROSS)size
+MCU      := -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16
+ARM_OPT  := -O2 -ffunction-sections -fdata-sections
+ARM_LIB  := $(ARM_DIR)/pg/libparafoil_guidance.a
+ARM_SRC  := $(COMMON) src/platform_stm32.c src/startup.c src/syscalls.c
+ARM_OBJ  := $(ARM_SRC:src/%.c=$(ARM_DIR)/%.o)
+BOARD_DEF := $(if $(filter nucleo,$(BOARD)),-DBOARD_NUCLEO,-DBOARD_BLACKPILL)
+LDSCRIPT := linker/stm32f411ce.ld
+ELF      := $(ARM_DIR)/stm32test.elf
+
+# --- PC ---------------------------------------------------------------------
+HOST_CC  ?= cc
+HOST_LIB := $(HOST_DIR)/pg/libparafoil_guidance.a
+HOST_SRC := $(COMMON) src/platform_host.c
+HOST_OBJ := $(HOST_SRC:src/%.c=$(HOST_DIR)/%.o)
+HOST_BIN := $(HOST_DIR)/stm32test
+
+all: $(ELF) $(ELF:.elf=.bin) $(ELF:.elf=.hex)
+	@$(SIZE) $(ELF)
+
+# La librería se compila con el Makefile de la raíz, en un directorio propio
+# y con los mismos PG_N y flags de FPU que el firmware.
+$(ARM_LIB): FORCE
+	@$(MAKE) --no-print-directory -C $(ROOT) BUILD=stm32test/$(ARM_DIR)/pg \
+	    CC=$(ARM_CC) AR=$(ARM_AR) PG_N=$(PG_N) CFLAGS="$(ARM_OPT) $(MCU)"
+
+$(HOST_LIB): FORCE
+	@$(MAKE) --no-print-directory -C $(ROOT) BUILD=stm32test/$(HOST_DIR)/pg \
+	    CC=$(HOST_CC) PG_N=$(PG_N) CFLAGS="-O2"
+
+$(ARM_DIR)/%.o: src/%.c $(ARM_DIR)/defs
+	@mkdir -p $(dir $@)
+	$(ARM_CC) -std=gnu11 $(ARM_OPT) $(MCU) $(APP_WARN) $(APP_DEFS) $(BOARD_DEF) $(APP_INC) -MMD -MP -c $< -o $@
+
+$(ELF): $(ARM_OBJ) $(ARM_LIB) $(LDSCRIPT)
+	$(ARM_CC) $(MCU) -T$(LDSCRIPT) -nostartfiles --specs=nano.specs -u _printf_float \
+	    -Wl,--gc-sections -Wl,-Map=$(ARM_DIR)/stm32test.map -Wl,--print-memory-usage \
+	    $(ARM_OBJ) $(ARM_LIB) -lm -o $@
+
+%.bin: %.elf
+	$(OBJCOPY) -O binary $< $@
+
+%.hex: %.elf
+	$(OBJCOPY) -O ihex $< $@
+
+host: $(HOST_BIN)
+
+$(HOST_DIR)/%.o: src/%.c $(HOST_DIR)/defs
+	@mkdir -p $(dir $@)
+	$(HOST_CC) -std=gnu11 -O2 $(APP_WARN) $(APP_DEFS) $(APP_INC) -MMD -MP -c $< -o $@
+
+$(HOST_BIN): $(HOST_OBJ) $(HOST_LIB)
+	$(HOST_CC) $(HOST_OBJ) $(HOST_LIB) -lm -o $@
+
+# Cambiar PG_N, RUNS, TRACE o BOARD recompila los objetos.
+$(ARM_DIR)/defs $(HOST_DIR)/defs: FORCE
+	@mkdir -p $(dir $@)
+	@echo "$(APP_DEFS) $(BOARD_DEF)" | cmp -s - $@ || echo "$(APP_DEFS) $(BOARD_DEF)" > $@
+
+# --- Grabar -----------------------------------------------------------------
+# dfu:     Black Pill por USB. Mantener BOOT0, pulsar NRST, soltar BOOT0.
+# stlink:  st-flash (stlink-tools) con un ST-Link.
+# openocd: OpenOCD con un ST-Link (Nucleo o Black Pill por SWD).
+flash: flash-$(FLASHER)
+
+flash-dfu: all
+	dfu-util -a 0 -s 0x08000000:leave -D $(ELF:.elf=.bin)
+
+flash-stlink: all
+	st-flash --reset write $(ELF:.elf=.bin) 0x08000000
+
+flash-openocd: all
+	openocd -f interface/stlink.cfg -f target/stm32f4x.cfg \
+	    -c "program $(ELF) verify reset exit"
+
+# El log está en el sector 7 de la flash (ver el linker script). Entrar en DFU
+# con BOOT0 + NRST: un NRST solo vuelve a correr el banco y borra el log.
+LOG_ADDR := 0x08060000
+LOG_SIZE := 131072
+
+read-log:
+	@mkdir -p $(BUILD)
+	rm -f $(BUILD)/log.bin
+	dfu-util -a 0 -s $(LOG_ADDR):$(LOG_SIZE) -U $(BUILD)/log.bin
+	tr -d '\377' < $(BUILD)/log.bin > $(BUILD)/log.txt
+	python3 tools/capture.py - < $(BUILD)/log.txt
+
+clean:
+	rm -rf $(BUILD)
+
+FORCE:
+.PHONY: all host flash flash-dfu flash-stlink flash-openocd read-log clean FORCE
+.DELETE_ON_ERROR:
+
+-include $(ARM_OBJ:.o=.d) $(HOST_OBJ:.o=.d)
