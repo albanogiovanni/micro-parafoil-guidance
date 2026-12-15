@@ -1,6 +1,3 @@
-/*
- * Trajectory tracking controller (Eq. 29 and 30).
- */
 #include <math.h>
 
 #include "pg_controller.h"

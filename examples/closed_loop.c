@@ -23,8 +23,6 @@
 #define WIND_FIXES 22      /* fixes of the initial turn: 360 deg at 0.3 rad/s */
 #define MAX_EPS 1.0f       /* [m/s] a plan with more velocity slack is not flyable */
 
-/* ---- Simulated vehicle ---- */
-
 typedef struct {
     float t;
     pg_vec2 pos;
@@ -52,12 +50,9 @@ static void simulate_step(simulator *sim, float brake_asym)
     sim->t += STEP;
 }
 
-/* ---- Flight software ---- */
-
 static pg_guidance g;
 static pg_trajectory plan;
 
-/* Builds the state from navigation data and the wind estimate. */
 static pg_state make_state(const simulator *sim, const pg_wind_estimator *we)
 {
     pg_vec2 ground = ground_velocity(sim); /* GPS velocity on a real vehicle */

@@ -11,7 +11,6 @@ BUILD     := build
 QOCO      := qoco
 LIB       := $(BUILD)/libparafoil_guidance.a
 DEFS_FILE := $(BUILD)/defs
-OBJ_LIST  := $(BUILD)/objs
 
 PG_SRC    := $(wildcard src/*.c)
 QOCO_SRC  := $(wildcard $(QOCO)/src/*.c) $(wildcard $(QOCO)/algebra/builtin/*.c) \
@@ -31,20 +30,14 @@ all: $(LIB)
 
 examples: $(EXAMPLES)
 
-# Rebuilt from scratch so that objects of deleted sources do not stay in the .a.
-$(LIB): $(PG_OBJ) $(QOCO_OBJ) $(OBJ_LIST)
+$(LIB): $(PG_OBJ) $(QOCO_OBJ)
 	@rm -f $@
-	$(AR) rcs $@ $(PG_OBJ) $(QOCO_OBJ)
+	$(AR) rcs $@ $^
 
-# These two files are rewritten only when their content changes: a new PG_N
-# recompiles our objects, and adding or deleting a .c relinks the library.
+# Rewritten only when DEFS changes, so a new PG_N recompiles our objects.
 $(DEFS_FILE): FORCE
 	@mkdir -p $(BUILD)
 	@echo "$(DEFS)" | cmp -s - $@ || echo "$(DEFS)" > $@
-
-$(OBJ_LIST): FORCE
-	@mkdir -p $(BUILD)
-	@echo "$(PG_OBJ) $(QOCO_OBJ)" | cmp -s - $@ || echo "$(PG_OBJ) $(QOCO_OBJ)" > $@
 FORCE:
 
 $(BUILD)/src/%.o: src/%.c $(DEFS_FILE)

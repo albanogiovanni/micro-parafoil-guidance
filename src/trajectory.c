@@ -1,6 +1,4 @@
 /*
- * Reference trajectory.
- *
  * Between nodes the velocity u is linear (Eq. 14) and the wind adds w_k / dt
  * metres per second, so the position is quadratic in t and matches
  * x_(k+1) = x_k + dt/2 (u_k + u_(k+1)) + w_k at the nodes (Eq. 18).
@@ -15,7 +13,6 @@ void pg_trajectory_complete(pg_trajectory *tr)
     for (int k = 0; k < PG_N - 1; k++) {
         const pg_vec2 u0 = tr->vel[k];
         const pg_vec2 u1 = tr->vel[k + 1];
-        /* Eq. 18 */
         tr->pos[k + 1].n = tr->pos[k].n + 0.5f * dt * (u0.n + u1.n) + tr->wind_disp[k].n;
         tr->pos[k + 1].e = tr->pos[k].e + 0.5f * dt * (u0.e + u1.e) + tr->wind_disp[k].e;
         /* Eq. 11 with du/dt ~ (u_(k+1) - u_k)/dt and ||u||^2 ~ v_k^2. */

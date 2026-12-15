@@ -45,12 +45,10 @@ typedef struct {
     /* Iteration state */
     int iter;                /* SCP iterations done */
     int stage;               /* stage of Algorithm 1: 1 or 2 */
-    int stage1_iter;         /* iteration at which stage 1 converged, -1 if it has not */
     pg_status status;
     float cost[PG_MAX_ITER]; /* J at each iteration (Eq. 25a) */
     pg_vec2 u[PG_N];         /* last valid solution u_k [m/s] */
     float eps;               /* epsilon of that solution [m/s] */
-    int solver_iters;        /* total QOCO iterations since pg_guidance_start */
 
     /* SOCP in CSC format. The sparsity pattern never changes. */
     float Px[PG_P_NNZ];

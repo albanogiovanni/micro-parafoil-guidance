@@ -42,7 +42,6 @@ bool pg_wind_update(pg_wind_estimator *w, pg_vec2 g)
         return false; /* a circle needs at least 3 points */
     }
 
-    /* Means and covariances */
     const float mn = w->sn / w->sw, me = w->se / w->sw, mq = w->sq / w->sw;
     const float cnn = w->snn / w->sw - mn * mn;
     const float cne = w->sne / w->sw - mn * me;

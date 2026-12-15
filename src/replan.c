@@ -1,6 +1,3 @@
-/*
- * In-flight replanning (Sec. 4.2).
- */
 #include <math.h>
 #include <stddef.h>
 

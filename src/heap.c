@@ -58,8 +58,4 @@ void qoco_custom_free(void *ptr)
     free(block);
 }
 
-size_t pg_heap_in_use(void) { return heap_in_use; }
-
 size_t pg_heap_peak(void) { return heap_peak; }
-
-void pg_heap_reset_peak(void) { heap_peak = heap_in_use; }

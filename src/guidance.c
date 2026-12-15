@@ -1,9 +1,6 @@
 /*
- * SCP guidance: Algorithm 1 of the paper.
- *
- * Each iteration solves the SOCP of socp_build.c linearized around the previous
- * solution (ubar). There are two stages, and each one ends when
- * |J_i - J_(i-1)| < eps_cost:
+ * The SOCP of each iteration is linearized around the previous solution (ubar).
+ * There are two stages, and each one ends when |J_i - J_(i-1)| < eps_cost:
  *   1) eps fixed at eps_h (Eq. 25), checked from the third iteration on;
  *   2) eps free and penalized with alpha3 (Eq. 26).
  */
@@ -192,9 +189,7 @@ pg_status pg_guidance_start(pg_guidance *g, const pg_state *s,
     initial_guess(g, initial_vel);
     g->eps = g->params.eps_h;
     g->iter = 0;
-    g->solver_iters = 0;
     g->stage = 1;
-    g->stage1_iter = -1;
     g->status = PG_RUNNING;
     return g->status;
 }
@@ -214,7 +209,6 @@ pg_status pg_guidance_iterate(pg_guidance *g)
     qoco_update_matrix_data(solver, g->Px, g->Ax, g->Gx);
     qoco_update_vector_data(solver, g->c, g->b, g->h);
     QOCOInt result = qoco_solve(solver);
-    g->solver_iters += solver->sol->iters;
     bool usable = result == QOCO_SOLVED || result == QOCO_SOLVED_INACCURATE ||
                   (isfinite(solver->sol->pres) && solver->sol->pres < PG_MAX_PRIMAL_RESIDUAL);
     if (!usable) {
@@ -240,7 +234,6 @@ pg_status pg_guidance_iterate(pg_guidance *g)
         g->status = PG_CONVERGED;
     } else if (g->stage == 1 && i > 1 && change < g->params.eps_cost) {
         g->stage = 2; /* the next SOCP is the one of Eq. 26 */
-        g->stage1_iter = i;
     }
     if (g->status == PG_RUNNING && g->iter >= g->params.max_iter) {
         g->status = PG_MAX_ITER_REACHED;

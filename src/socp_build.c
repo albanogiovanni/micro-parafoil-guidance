@@ -77,8 +77,8 @@ static void fill_cost(pg_guidance *g)
     /* P: each segment adds 2a to the diagonal of u_k and u_(k+1), and -2a
      * between them (the 2 comes from the 1/2 z'Pz convention). */
     for (int j = 1; j <= PG_N - 1; j++) {
-        float a_prev = smooth_weight(g, j - 1);                       /* segment j-1 -> j */
-        float a_next = (j <= PG_N - 2) ? smooth_weight(g, j) : 0.0f; /* segment j -> j+1 */
+        float a_prev = smooth_weight(g, j - 1);
+        float a_next = (j <= PG_N - 2) ? smooth_weight(g, j) : 0.0f;
         for (int c = 0; c < 2; c++) {
             g->Pp[PG_COL_U(j, c)] = nz;
             if (j >= 2) { /* coupling with u_(j-1): lower row, goes first */
@@ -92,7 +92,7 @@ static void fill_cost(pg_guidance *g)
         }
     }
     for (int col = PG_COL_EPS; col <= PG_NVAR; col++) {
-        g->Pp[col] = nz; /* eps, t and x have no quadratic term */
+        g->Pp[col] = nz;
     }
 
     for (int i = 0; i < PG_NVAR; i++) {
@@ -130,22 +130,22 @@ static void fill_dynamics(pg_guidance *g)
     for (int j = 1; j <= PG_N - 1; j++) {
         for (int c = 0; c < 2; c++) {
             g->Ap[PG_COL_U(j, c)] = nz;
-            g->Ai[nz] = row_dynamics(j - 1, c); /* segment j-1 -> j */
+            g->Ai[nz] = row_dynamics(j - 1, c);
             g->Ax[nz++] = -0.5f;
-            if (j <= PG_N - 2) { /* segment j -> j+1 */
+            if (j <= PG_N - 2) {
                 g->Ai[nz] = row_dynamics(j, c);
                 g->Ax[nz++] = -0.5f;
             }
         }
     }
-    g->Ap[PG_COL_EPS] = nz; /* eps and t are not in the dynamics */
+    g->Ap[PG_COL_EPS] = nz;
     g->Ap[PG_COL_T] = nz;
     for (int j = 1; j <= PG_N - 1; j++) {
         for (int c = 0; c < 2; c++) {
             g->Ap[PG_COL_X(j, c)] = nz;
-            g->Ai[nz] = row_dynamics(j - 1, c); /* x_j ends segment j-1 */
+            g->Ai[nz] = row_dynamics(j - 1, c);
             g->Ax[nz++] = 1.0f;
-            if (j <= PG_N - 2) { /* and starts segment j */
+            if (j <= PG_N - 2) {
                 g->Ai[nz] = row_dynamics(j, c);
                 g->Ax[nz++] = -1.0f;
             }
@@ -234,7 +234,7 @@ static void fill_constraints(pg_guidance *g)
         g->h[r + 1] = (k == 0) ? -g->u0.n / V : 0.0f;
         g->h[r + 2] = (k == 0) ? -g->u0.e / V : 0.0f;
     }
-    int r = row_final_cone(); /* t and x_(N-1) are variables: no fixed part */
+    int r = row_final_cone();
     g->h[r] = 0.0f;
     g->h[r + 1] = 0.0f;
     g->h[r + 2] = 0.0f;
