@@ -1,15 +1,16 @@
 /*
- * Tipos comunes.
+ * Common types.
  *
- * Convenciones (iguales en toda la librería):
- *   - Plano horizontal con origen en el punto de aterrizaje:
- *     n = Norte (x1 del paper), e = Este (x2 del paper).
- *   - Altura z sobre el punto de aterrizaje.
- *   - Rumbo psi medido desde el Norte en sentido horario:
- *     velocidad = v * (cos psi, sin psi).
- *   - Tasa de giro delta = d(psi)/dt, positiva = giro a la derecha.
- *   - Tasa de descenso positiva hacia abajo.
- *   - Unidades SI: m, s, rad, kg/m^3.
+ * Conventions used across the library:
+ *   - Horizontal plane with the origin at the landing point:
+ *     n = North (x1 in the paper), e = East (x2 in the paper).
+ *   - Altitude z above the landing point.
+ *   - Heading psi from North, clockwise: velocity = v * (cos psi, sin psi).
+ *   - Heading and airspeed are relative to the air, not to the ground.
+ *   - Turn rate delta = d(psi)/dt, positive = right turn.
+ *   - Sink rate positive down.
+ *   - Wind points where the air is going, not where it comes from.
+ *   - SI units: m, s, rad, kg/m^3.
  */
 #ifndef PG_TYPES_H
 #define PG_TYPES_H
@@ -18,66 +19,67 @@
 
 #include "pg_config.h"
 
-/* Vector horizontal: posición [m], velocidad [m/s] o desplazamiento [m]. */
+/* Horizontal vector: position [m], velocity [m/s] or displacement [m]. */
 typedef struct {
-    float n; /* Norte */
-    float e; /* Este */
+    float n; /* North */
+    float e; /* East */
 } pg_vec2;
 
 typedef enum {
     PG_OK = 0,
-    PG_RUNNING,          /* la guía todavía no convergió: llamar de nuevo a pg_guidance_iterate */
-    PG_CONVERGED,        /* convergieron las dos etapas del Algoritmo 1 */
-    PG_MAX_ITER_REACHED, /* se llegó al máximo de iteraciones; la última solución es usable */
-    PG_ERROR_INPUT,      /* parámetros o estado inválidos */
-    PG_ERROR_SETUP,      /* QOCO no pudo inicializarse (falta de memoria, datos inválidos) */
-    PG_ERROR_SOLVER      /* QOCO falló en esta iteración; se conserva la solución anterior */
+    PG_RUNNING,          /* not converged yet: call pg_guidance_iterate again */
+    PG_CONVERGED,        /* both stages converged; check eps to know if the plan is flyable */
+    PG_MAX_ITER_REACHED, /* iteration limit reached; the last solution is usable */
+    PG_ERROR_INPUT,      /* invalid parameters or state */
+    PG_ERROR_SETUP,      /* QOCO could not be initialized */
+    PG_ERROR_SOLVER      /* QOCO failed in this iteration; the previous solution is kept */
 } pg_status;
 
-/* Parámetros del modelo y del algoritmo. Valores por defecto: pg_default_params(). */
+/* Model and algorithm parameters. Defaults: pg_default_params(). */
 typedef struct {
-    /* Densidad del aire, Ec. 2: rho(z) = ch * (1 - z*cz)^ce */
+    /* Air density, Eq. 2: rho(z) = ch * (1 - z*cz)^ce */
     float rho_ch; /* [kg/m^3] */
     float rho_cz; /* [1/m] */
     float rho_ce; /* [-] */
 
-    /* Vehículo */
-    float turn_rate_max; /* psi_dot_m: tasa de giro máxima [rad/s] */
+    /* Vehicle */
+    float turn_rate_max; /* psi_dot_m: maximum turn rate [rad/s] */
 
-    /* Algoritmo (Tabla 2 del paper) */
-    float eps_h;         /* epsilon fijo de la etapa 1 [m/s] */
-    float eps_cost;      /* convergencia: |J_i - J_(i-1)| < eps_cost */
-    float alpha1;        /* peso de la distancia final al blanco */
-    float alpha2;        /* peso del rumbo final */
-    float alpha3;        /* peso de epsilon en la etapa 2 */
-    int max_iter;        /* iteraciones SCP como máximo (<= PG_MAX_ITER) */
-    float final_heading; /* rumbo final deseado psi_f [rad] */
+    /* Algorithm (Table 2 of the paper) */
+    float eps_h;         /* fixed epsilon of stage 1 [m/s] */
+    float eps_cost;      /* convergence: |J_i - J_(i-1)| < eps_cost */
+    float alpha1;        /* weight of the final distance to the target */
+    float alpha2;        /* weight of the final heading */
+    float alpha3;        /* weight of epsilon in stage 2; keep it > alpha2 / final airspeed,
+                          * or the plan may need impossible speeds (large eps) */
+    int max_iter;        /* maximum SCP iterations (<= PG_MAX_ITER) */
+    float final_heading; /* desired final heading psi_f [rad] */
 } pg_params;
 
-/* Estado del parafoil al empezar a planificar (lo da la navegación). */
+/* Parafoil state at the start of a plan (from navigation). */
 typedef struct {
-    pg_vec2 pos;     /* posición respecto del blanco [m] */
-    float heading;   /* rumbo de la velocidad respecto del aire [rad] */
-    float altitude;  /* altura sobre el blanco [m] */
-    float airspeed;  /* velocidad horizontal respecto del aire a esta altura [m/s] */
-    float sink_rate; /* velocidad de descenso a esta altura, positiva [m/s] */
-    pg_vec2 wind;    /* viento [m/s]; se supone igual en todas las alturas más bajas */
+    pg_vec2 pos;     /* position relative to the target [m] */
+    float heading;   /* heading of the air-relative velocity [rad] */
+    float altitude;  /* altitude above the target [m] */
+    float airspeed;  /* horizontal airspeed at this altitude [m/s] */
+    float sink_rate; /* sink rate at this altitude, positive [m/s] */
+    pg_vec2 wind;    /* wind [m/s]; assumed equal at all lower altitudes */
 } pg_state;
 
-/* Trayectoria de referencia: resultado de la guía, entrada del controlador. */
+/* Reference trajectory: output of the guidance, input of the controller. */
 typedef struct {
-    float t0;                       /* instante del nodo 0 en el reloj de quien llama [s] */
-    float dt;                       /* paso entre nodos [s] */
+    float t0;                       /* time of node 0 on the caller's clock [s] */
+    float dt;                       /* time between nodes [s] */
     pg_vec2 pos[PG_N];              /* x_k [m] */
-    pg_vec2 vel[PG_N];              /* u_k, velocidad respecto del aire [m/s] */
+    pg_vec2 vel[PG_N];              /* u_k, air-relative velocity [m/s] */
     float airspeed[PG_N];           /* v_k [m/s] */
     float heading[PG_N];            /* psi_k [rad] */
-    float turn_rate[PG_N - 1];      /* delta_k [rad/s], constante en [t_k, t_k+1) */
-    pg_vec2 wind_disp[PG_N - 1];    /* w_k, desplazamiento por viento en cada tramo [m] */
-    float eps;                      /* holgura epsilon de la solución [m/s] */
+    float turn_rate[PG_N - 1];      /* delta_k [rad/s], constant over [t_k, t_k+1) */
+    pg_vec2 wind_disp[PG_N - 1];    /* w_k, wind displacement over each segment [m] */
+    float eps;                      /* velocity slack epsilon [m/s]; ~0 if the plan is flyable */
 } pg_trajectory;
 
-/* Rellena los parámetros con los valores del paper (Tabla 2). */
+/* Fills the parameters with the values of the paper (Table 2). */
 void pg_default_params(pg_params *p);
 
 #endif /* PG_TYPES_H */

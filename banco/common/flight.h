@@ -1,5 +1,5 @@
 /*
- * Software de vuelo bajo prueba: el lazo del CanSat de docs/guia.md (9.6),
+ * Software de vuelo bajo prueba: el lazo de vuelo de docs/guide.md,
  * reescrito como máquina de estados para que lo maneje el simulador:
  *   1. giro a tasa máxima para estimar el viento;
  *   2. primer plan contra el viento;

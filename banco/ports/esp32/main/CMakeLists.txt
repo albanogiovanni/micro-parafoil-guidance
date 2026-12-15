@@ -17,7 +17,7 @@ list(APPEND QOCO_SRC ${ROOT}/qoco/lib/qdldl/src/qdldl.c)
 idf_component_register(
     SRCS platform_esp32.c
          ${BANCO}/common/main.c ${BANCO}/common/sim.c ${BANCO}/common/flight.c
-         ${BANCO}/common/out.c ${BANCO}/common/cpu_bench.c
+         ${BANCO}/common/out.c ${BANCO}/common/cpu_bench.c ${BANCO}/common/qoco_iters.c
          ${PG_SRC} ${QOCO_SRC}
     INCLUDE_DIRS ${BANCO}/common ${ROOT}/include
     PRIV_INCLUDE_DIRS ${ROOT}/qoco/include ${ROOT}/qoco/algebra ${ROOT}/qoco/algebra/builtin

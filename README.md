@@ -1,42 +1,54 @@
 # micro-parafoil-guidance
 
-Aterrizaje autonomo de precisión para parafoils en C99 con `float`, pensada para
-microcontroladores. Implementa el método de Leeman et al., *Autonomous parafoil precision
-landing using convex real-time optimized guidance and control*, CEAS Space Journal, 2023
-([doi:10.1007/s12567-021-00406-z](https://doi.org/10.1007/s12567-021-00406-z)).
-La implementación de referencia de los autores (notebook en Python con CVXPY) está en
-[antoineleeman/parafoil_SCP_guidance](https://github.com/antoineleeman/parafoil_SCP_guidance).
+Autonomous precision landing for parafoils, in C99 for microcontrollers.
 
-Planifica con programación convexa secuencial (un SOCP por iteración, resuelto con
-[QOCO](https://github.com/qoco-org/qoco)), sigue el plan con un controlador de rumbo y error
-lateral, re-planifica en vuelo y estima el viento a partir del GPS. Sin dependencias fuera de
-`libm` y sin memoria dinámica después de `pg_guidance_init()`.
+The library plans a trajectory to the landing point, tracks it with brake commands, replans in
+flight and estimates the wind from GPS velocity. Planning follows
+[Leeman et al. (2023)](https://doi.org/10.1007/s12567-021-00406-z): sequential convex programming,
+solving one small convex problem (SOCP) per iteration.
 
-## Compilar
+It uses single precision, depends only on `libm` and does not allocate memory after initialization.
+
+## Scope
+
+This is a library to integrate into your own flight software in C, not a complete autopilot. Your
+application provides:
+
+- navigation: position, velocity and altitude above the landing point;
+- the servo outputs;
+- failsafes, such as what to do when GPS or the plan is lost.
+
+This repository includes no flight test results. Test the library on your vehicle before relying on it.
+
+## Build
 
 ```sh
-make            # build/libparafoil_guidance.a
-make PG_N=21    # cambia el número de nodos (por defecto 31)
-make clean
+make -j    # build/libparafoil_guidance.a
 ```
 
-`PG_N` y `PG_MAX_ITER` cambian el tamaño de los structs: al compilar tu programa hay que pasar
-los mismos `-DPG_N=...` / `-DPG_MAX_ITER=...` que usaste para la librería.
+To use it in your program:
 
-## Documentación
+```sh
+cc -std=c99 -O2 -Iinclude main.c build/libparafoil_guidance.a -lm
+```
 
-- [docs/guia.md](docs/guia.md): guía completa. De lat/lon a metros, entradas del estado,
-  viento, parámetros, lazo de vuelo completo, ejemplo para un CanSat y el camino de las
-  correcciones hasta los servos. También la RAM y el tiempo por iteración en un STM32F411.
-- [docs/formulation.md](docs/formulation.md): cómo se pasó del paper al código (dónde está
-  cada ecuación y qué se ajustó para que funcione en `float`).
-- [banco/README.md](banco/README.md): banco de pruebas que simula vuelos completos en la PC,
-  STM32F411, ESP32 y RP2350, y mide tiempos, memoria, potencia de cálculo y precisión.
-- [docs/informe_pg_n.md](docs/informe_pg_n.md): cuántos nodos usar (`PG_N`) en STM32F411, ESP32 y RP2350,
-  medido con el banco: velocidad, memoria, potencia de cálculo y precisión del aterrizaje.
+## Documentation
 
-## Código de terceros
+- [User guide](docs/guide.md): inputs, planning, flight loop, parameters and embedded targets.
+- [Formulation](docs/formulation.md): how the paper maps to the code.
+- Headers in [`include/`](include): API reference.
+- [Test bench](banco/README.md) (in Spanish): simulates full flights on the PC, STM32F411, ESP32 and
+  RP2350, and measures run time, memory, computing power and landing accuracy.
+- [`PG_N` report](docs/informe_pg_n.md) (in Spanish): how many nodes to use on each board, measured
+  with the bench.
 
-En `qoco/`, con sus licencias: [QOCO](https://github.com/qoco-org/qoco) v0.3.2 (BSD-3-Clause),
-QDLDL (Apache-2.0) y AMD de SuiteSparse (BSD-3-Clause). Los cambios están en
-[qoco/PATCHES.md](qoco/PATCHES.md).
+## Reference
+
+Leeman et al., *Autonomous parafoil precision landing using convex real-time optimized guidance and
+control*, CEAS Space Journal, 2023. The authors' Python implementation is
+[parafoil_SCP_guidance](https://github.com/antoineleeman/parafoil_SCP_guidance).
+
+## Third-party code
+
+`qoco/` contains [QOCO](https://github.com/qoco-org/qoco) v0.3.2 (BSD-3-Clause), QDLDL (Apache-2.0)
+and AMD (BSD-3-Clause), with [local changes](qoco/PATCHES.md).

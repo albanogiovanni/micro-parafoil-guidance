@@ -51,7 +51,7 @@ informe).
 | Parte | Archivo | Qué hace |
 |---|---|---|
 | Simulador ("planta") | `common/sim.c` | parafoil cinemático: velocidad y descenso según la densidad (Ec. 6) y el freno simétrico, giro con retardo de primer orden, viento con cizalladura y ráfagas, GPS con ruido |
-| Software de vuelo | `common/flight.c` | el lazo del CanSat de [docs/guia.md](../docs/guia.md) 9.6: giro de 360° para estimar el viento, primer plan contra el viento, controlador a 20 Hz y `pg_replan` con cada fix |
+| Software de vuelo | `common/flight.c` | el lazo de vuelo de [docs/guide.md](../docs/guide.md): giro de 360° para estimar el viento, primer plan contra el viento, controlador a 20 Hz y `pg_replan` con cada fix |
 | Potencia de cálculo | `common/cpu_bench.c` | microbenchmarks de las operaciones que usa QOCO |
 | Banco | `common/main.c` | todas las pruebas, en el mismo orden en todas las plataformas |
 | Plataforma | `ports/<plataforma>/` | reloj, salida, contador de ciclos, LED, pila y heap (ver `common/platform.h`) |

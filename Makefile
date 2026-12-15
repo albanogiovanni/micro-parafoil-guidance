@@ -1,4 +1,4 @@
-# Librería estática en build/.  make  /  make -j  /  make PG_N=21  /  make clean
+# Static library in build/.  make  /  make -j  /  make PG_N=21  /  make clean
 CC       ?= cc
 AR       ?= ar
 CFLAGS   ?= -O2
@@ -11,7 +11,6 @@ BUILD     := build
 QOCO      := qoco
 LIB       := $(BUILD)/libparafoil_guidance.a
 DEFS_FILE := $(BUILD)/defs
-OBJ_LIST  := $(BUILD)/objs
 
 PG_SRC    := $(wildcard src/*.c)
 QOCO_SRC  := $(wildcard $(QOCO)/src/*.c) $(wildcard $(QOCO)/algebra/builtin/*.c) \
@@ -21,37 +20,28 @@ PG_OBJ    := $(PG_SRC:%.c=$(BUILD)/%.o)
 QOCO_OBJ  := $(QOCO_SRC:%.c=$(BUILD)/%.o)
 
 INC      := -Iinclude
-# -isystem: los headers de QOCO son de terceros y no queremos sus warnings en
-# nuestros archivos (con -I, clang avisa de structs.h).
+# -isystem silences warnings from the third-party headers in our files.
 QOCO_INC := -isystem $(QOCO)/include -isystem $(QOCO)/algebra \
             -isystem $(QOCO)/algebra/builtin -isystem $(QOCO)/lib/qdldl/include \
             -isystem $(QOCO)/lib/amd
 
 all: $(LIB)
 
-# Se rearma desde cero: si se borró un fuente, su objeto no queda en el .a.
-$(LIB): $(PG_OBJ) $(QOCO_OBJ) $(OBJ_LIST)
+$(LIB): $(PG_OBJ) $(QOCO_OBJ)
 	@rm -f $@
-	$(AR) rcs $@ $(PG_OBJ) $(QOCO_OBJ)
+	$(AR) rcs $@ $^
 
-# Estos dos archivos se reescriben solo cuando cambia su contenido, y fuerzan
-# lo que depende de ellos: cambiar PG_N recompila nuestros objetos, agregar o
-# borrar un .c rearma la librería.
+# Rewritten only when DEFS changes, so a new PG_N recompiles our objects.
 $(DEFS_FILE): FORCE
 	@mkdir -p $(BUILD)
 	@echo "$(DEFS)" | cmp -s - $@ || echo "$(DEFS)" > $@
-
-$(OBJ_LIST): FORCE
-	@mkdir -p $(BUILD)
-	@echo "$(PG_OBJ) $(QOCO_OBJ)" | cmp -s - $@ || echo "$(PG_OBJ) $(QOCO_OBJ)" > $@
 FORCE:
 
-# Nuestros archivos: los mismos warnings con los que se desarrolló.
 $(BUILD)/src/%.o: src/%.c $(DEFS_FILE)
 	@mkdir -p $(dir $@)
 	$(CC) $(STD) $(CFLAGS) $(DEFS) $(WARN) $(INC) $(QOCO_INC) -MMD -MP -c $< -o $@
 
-# QOCO y compañía: código de terceros, sin warnings.
+# Third-party code: no warnings.
 $(BUILD)/$(QOCO)/%.o: $(QOCO)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(STD) $(CFLAGS) -w $(QOCO_INC) -MMD -MP -c $< -o $@

@@ -24,7 +24,7 @@ enteros: 6 N × 50 vuelos por placa, 900 vuelos en total.
   la precisión es la misma en todas las placas.
   - Por encima de ~3 s, la guía empieza a rechazar planes y el vuelo falla.
   - Eso pasa en el STM32F411 desde N=26 (17–31 m de media). **En el F411, no pasar de N=16.**
-  - [docs/guia.md](guia.md) 10.8 sugería N=21 porque entra en la RAM.
+  - La guía de ese momento sugería N=21 porque entra en la RAM.
 - **El solver en `float` a veces falla:** en 52 de 6270 re-plans en vuelo, casi todos en el
   STM32F411 con N grande, y en un plan en frío de la RP2350. La guía sigue con el plan anterior.
 
@@ -237,8 +237,8 @@ conserva la última solución válida.
   - Es una diferencia de redondeo en `float` propia de esa plataforma: otro compilador y otras
     rutinas matemáticas. Los otros 35 planes en frío de las tres placas salieron bien.
 - **Lección:** el software de vuelo tiene que tratar `PG_ERROR_SOLVER` como algo que puede
-  pasar, y seguir con el plan anterior (ver [docs/guia.md](guia.md), tabla de estados y
-  sección 10). En vuelo no es grave, porque el re-plan siguiente arranca desde la última
+  pasar, y seguir con el plan anterior (ver "Planning" y "Flight loop" en
+  [docs/guide.md](guide.md)). En vuelo no es grave, porque el re-plan siguiente arranca desde la última
   solución válida.
 
 ## Conclusiones

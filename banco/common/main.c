@@ -5,7 +5,7 @@
  *
  *   0. Plataforma y potencia de cálculo (cpu_bench.c).
  *   1. Memoria: heap de QOCO, tamaño de los structs.
- *   2. Planes en frío: el CanSat de docs/guia.md 9.2 y el escenario del paper
+ *   2. Planes en frío: el CanSat de la guía original y el escenario del paper
  *      (el del notebook de la referencia, ver docs/informe_pg_n.md). Tiempo y costo
  *      de cada iteración SCP, trayectoria, y mediana de COLD_REPEAT planes.
  *   3. Vuelos completos simulados: varios escenarios x RUNS corridas con
@@ -23,6 +23,7 @@
 #include "flight.h"
 #include "out.h"
 #include "pg_heap.h"
+#include "qoco_iters.h"
 #include "platform.h"
 #include "ref_wind.h"
 #include "sim.h"
@@ -59,13 +60,13 @@ static const scenario SCENARIOS[] = {
 };
 #define N_SCENARIOS ((int)(sizeof(SCENARIOS) / sizeof(SCENARIOS[0])))
 
-/* Parámetros de la guía para el CanSat (docs/guia.md 9.2 y 9.6). */
+/* Parámetros de la guía para el CanSat (ver docs/guide.md). */
 static pg_params cansat_params(float turn_rate_max)
 {
     pg_params p;
     pg_default_params(&p);
     p.turn_rate_max = turn_rate_max;
-    p.alpha3 = 10.0f; /* airspeed < 10 m/s: ver la nota de la sección 5 */
+    p.alpha3 = 10.0f; /* airspeed < 10 m/s: ver "Parameters" en docs/guide.md */
     return p;
 }
 
@@ -147,20 +148,27 @@ static bool cold_plan(const char *name, const char *desc, const pg_params *p, co
     g.params = *p;
     float total[COLD_REPEAT];
     pg_status st = PG_ERROR_INPUT;
+    int stage1_iters = 0; /* iteraciones hasta converger la etapa 1 (0: no convergió) */
+    int qoco_total = 0;
     for (int r = 0; r < COLD_REPEAT; r++) {
         uint64_t c0 = plat_cycles();
         st = pg_guidance_start(&g, s, wind, NULL);
-        int qoco_prev = 0;
+        stage1_iters = 0;
+        qoco_total = 0;
         while (st == PG_RUNNING) {
             int stage = g.stage;
             uint64_t c1 = plat_cycles();
             st = pg_guidance_iterate(&g);
             float us = plat_cycles_to_us(plat_cycles() - c1);
+            int qoco = qoco_iters_last(&g);
+            qoco_total += qoco;
+            if (stage == 1 && g.stage == 2) {
+                stage1_iters = g.iter;
+            }
             if (r == 0 && g.iter > 0 && st != PG_ERROR_SOLVER) {
                 out("ITER,%s,%d,%d,%.6g,%d,%.1f\n", name, g.iter, stage,
-                    (double)g.cost[g.iter - 1], g.solver_iters - qoco_prev, (double)us);
+                    (double)g.cost[g.iter - 1], qoco, (double)us);
             }
-            qoco_prev = g.solver_iters;
         }
         total[r] = plat_cycles_to_us(plat_cycles() - c0) * 1e-3f;
         if (g.iter == 0) {
@@ -191,7 +199,7 @@ static bool cold_plan(const char *name, const char *desc, const pg_params *p, co
     float herr = wrap_deg((tr->heading[PG_N - 1] - p->final_heading) * RAD2DEG);
     float med = total[COLD_REPEAT / 2];
     out("COLD,%s,%d,%s,%d,%d,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.2f,%.4f,%.3f,%.2f,%.3f\n", name,
-        PG_N, status_name(st), g.iter, g.stage1_iter + 1, g.solver_iters, (double)med,
+        PG_N, status_name(st), g.iter, stage1_iters, qoco_total, (double)med,
         (double)total[0], (double)total[COLD_REPEAT - 1], (double)land.n, (double)land.e,
         (double)hypotf(land.n, land.e), (double)herr, (double)tr->eps,
         (double)(max_turn / p->turn_rate_max), (double)pg_trajectory_end_time(tr),

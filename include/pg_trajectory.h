@@ -1,30 +1,30 @@
 /*
- * Trayectoria de referencia: reconstrucción a partir de las velocidades y
- * muestreo en cualquier instante.
+ * Reference trajectory: reconstruction from the velocities and sampling at any
+ * time.
  */
 #ifndef PG_TRAJECTORY_H
 #define PG_TRAJECTORY_H
 
 #include "pg_types.h"
 
-/* Referencia en un instante dado. */
+/* Reference at a given time. */
 typedef struct {
     pg_vec2 pos;        /* x*(t) [m] */
-    pg_vec2 vel_air;    /* u*(t), velocidad respecto del aire [m/s] */
-    pg_vec2 vel_ground; /* velocidad respecto del suelo (u* + viento) [m/s] */
-    float heading;      /* psi*(t), rumbo respecto del aire [rad] */
+    pg_vec2 vel_air;    /* u*(t), air-relative velocity [m/s] */
+    pg_vec2 vel_ground; /* ground velocity (u* + wind) [m/s] */
+    float heading;      /* psi*(t), air-relative heading [rad] */
     float turn_rate;    /* delta*(t) [rad/s] */
 } pg_reference;
 
-/* Completa pos[1..N-1], heading y turn_rate a partir de pos[0], vel,
- * airspeed, wind_disp y dt (Ec. 18 y 11). */
+/* Fills pos[1..N-1], heading and turn_rate from pos[0], vel, airspeed,
+ * wind_disp and dt (Eq. 18 and 11). */
 void pg_trajectory_complete(pg_trajectory *tr);
 
-/* Referencia en el instante t (en el reloj de quien llama, igual que t0).
- * Antes del inicio devuelve el nodo 0; después del final, el último nodo. */
+/* Reference at time t (same clock as t0). Clamped to the first node before the
+ * start and to the last node after the end. */
 void pg_trajectory_sample(const pg_trajectory *tr, float t, pg_reference *ref);
 
-/* Instante del último nodo, es decir, del aterrizaje previsto [s]. */
+/* Time of the last node, i.e. the predicted landing [s]. */
 float pg_trajectory_end_time(const pg_trajectory *tr);
 
 #endif /* PG_TRAJECTORY_H */

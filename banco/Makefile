@@ -24,8 +24,10 @@ HOST_DIR := $(BUILD)/host
 
 APP_DEFS := -DPG_N=$(PG_N) -DRUNS=$(RUNS) -DTRACE=$(TRACE)
 APP_INC  := -Icommon -I$(ROOT)/include
+# Solo para common/qoco_iters.c, que lee el resultado del solver.
+QOCO_INC := $(addprefix -isystem $(ROOT)/qoco/,include algebra algebra/builtin lib/qdldl/include lib/amd)
 APP_WARN := -Wall -Wextra -Wshadow
-COMMON   := common/main.c common/sim.c common/flight.c common/out.c common/cpu_bench.c
+COMMON   := common/main.c common/sim.c common/flight.c common/out.c common/cpu_bench.c common/qoco_iters.c
 
 # --- STM32F411 (Cortex-M4F, 100 MHz) ----------------------------------------
 CROSS    := arm-none-eabi-
@@ -65,7 +67,7 @@ $(HOST_LIB): FORCE
 
 $(ARM_DIR)/%.o: %.c $(ARM_DIR)/defs
 	@mkdir -p $(dir $@)
-	$(ARM_CC) -std=gnu11 $(ARM_OPT) $(MCU) $(APP_WARN) $(APP_DEFS) $(BOARD_DEF) $(APP_INC) -MMD -MP -c $< -o $@
+	$(ARM_CC) -std=gnu11 $(ARM_OPT) $(MCU) $(APP_WARN) $(APP_DEFS) $(BOARD_DEF) $(APP_INC) $(QOCO_INC) -MMD -MP -c $< -o $@
 
 $(ELF): $(ARM_OBJ) $(ARM_LIB) $(LDSCRIPT)
 	$(ARM_CC) $(MCU) -T$(LDSCRIPT) -nostartfiles --specs=nano.specs -u _printf_float \
@@ -83,7 +85,7 @@ host: $(HOST_BIN)
 # En la PC el plan en frío se repite 20 veces (en las placas, 5).
 $(HOST_DIR)/%.o: %.c $(HOST_DIR)/defs
 	@mkdir -p $(dir $@)
-	$(HOST_CC) -std=gnu11 -O2 $(APP_WARN) $(APP_DEFS) -DCOLD_REPEAT=20 $(APP_INC) -MMD -MP -c $< -o $@
+	$(HOST_CC) -std=gnu11 -O2 $(APP_WARN) $(APP_DEFS) -DCOLD_REPEAT=20 $(APP_INC) $(QOCO_INC) -MMD -MP -c $< -o $@
 
 $(HOST_BIN): $(HOST_OBJ) $(HOST_LIB)
 	$(HOST_CC) $(HOST_OBJ) $(HOST_LIB) -lm -o $@

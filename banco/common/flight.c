@@ -3,6 +3,7 @@
 
 #include "flight.h"
 #include "platform.h"
+#include "qoco_iters.h"
 
 void stat_reset(stat *s)
 {
@@ -106,13 +107,11 @@ static void first_plan(flight *f, pg_guidance *g, float t)
     set_final_heading(g, f->wind);
     uint64_t c0 = plat_cycles();
     pg_status st = pg_guidance_start(g, &f->s, NULL, NULL);
-    int qoco_prev = 0;
     while (st == PG_RUNNING) {
         uint64_t c1 = plat_cycles();
         st = pg_guidance_iterate(g);
         stat_add(&f->scp_us, elapsed_us(c1));
-        stat_add(&f->qoco_iters, (float)(g->solver_iters - qoco_prev));
-        qoco_prev = g->solver_iters;
+        stat_add(&f->qoco_iters, (float)qoco_iters_last(g));
     }
     if (g->iter > 0) {
         pg_guidance_result(g, &f->plan);

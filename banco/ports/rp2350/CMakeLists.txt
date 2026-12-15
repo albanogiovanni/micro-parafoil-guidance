@@ -21,7 +21,7 @@ list(APPEND QOCO_SRC ${ROOT}/qoco/lib/qdldl/src/qdldl.c)
 add_executable(banco
     platform_rp2350.c
     ${BANCO}/common/main.c ${BANCO}/common/sim.c ${BANCO}/common/flight.c
-    ${BANCO}/common/out.c ${BANCO}/common/cpu_bench.c
+    ${BANCO}/common/out.c ${BANCO}/common/cpu_bench.c ${BANCO}/common/qoco_iters.c
     ${PG_SRC} ${QOCO_SRC})
 target_include_directories(banco PRIVATE
     ${BANCO}/common ${ROOT}/include
