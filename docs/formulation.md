@@ -24,30 +24,21 @@ code, and what was changed to run it in single precision.
 | Algorithm 1 | two-stage SCP | `guidance.c`: `pg_guidance_iterate` |
 | Sec. 4.2 | replanning | `replan.c`: `pg_replan` |
 
-The full SOCP (variables, cost and constraint order) is described at the top of
-[`src/socp_build.c`](../src/socp_build.c).
-
-Two things differ from the paper:
-
-- The first axis points North instead of along the final heading, which is a separate parameter.
-- Wind estimation (`wind.c`) is an addition.
+The full SOCP is described at the top of [`src/socp_build.c`](../src/socp_build.c). Unlike the paper,
+the first axis points North instead of along the final heading. Wind estimation (`wind.c`) is an
+addition.
 
 ## Single precision
 
-The interior-point solver needs these changes to work in `float`:
+The solver needs these changes to work in `float`:
 
-- **Dimensionless variables.** Velocities are scaled by V = v₀, distances by L = V·Δt, and the cost
-  by 1/L. Without this, the cost terms range from about 1e-3 to 1e4 and the solver often fails.
-- **Tolerances.** 1e-4, and 1e-2 for inexact solutions. The QOCO defaults are meant for `double`.
-- **Nearly feasible solutions.** Far from the target, QOCO sometimes stalls. Its best iterate is
-  accepted if the primal residual is below 3e-2 (about 0.5 m/s or 3 m), since any feasible solution
-  is a valid SCP step (Lemma 1 of the paper).
-- **Regularization.** `kkt_static_reg_P` = 1e-4 and `kkt_static_reg_A` = 1e-3. With the default
-  (1e-7) not even the first SOCP is solved. The margin is narrow: changing `kkt_static_reg_A` by a
-  factor of 10 makes 15–53 % of the cases fail.
-- **No Ruiz scaling.** It scales each cone by its first row, which is empty in the turn rate cones,
-  and produces NaN.
+- **Scaling:** all variables are dimensionless. Otherwise the cost terms range from 1e-3 to 1e4.
+- **Tolerances:** 1e-4, and 1e-2 for inexact solutions.
+- **Stalled solves:** the best iterate is accepted if its primal residual is below 3e-2 (about 0.5 m/s
+  or 3 m), since any feasible solution is a valid step (Lemma 1).
+- **Regularization:** `kkt_static_reg_P` = 1e-4 and `kkt_static_reg_A` = 1e-3. The margin is narrow:
+  changing the latter by a factor of 10 makes 15–53 % of the cases fail.
+- **No Ruiz scaling:** it produces NaN with the turn rate cones.
 
-With these settings, 179 of 180 Monte Carlo cases (60 initial conditions from Table 2 of the paper
-× 3 winds) land within 1 m of the target, and one ends in a solver error. The Monte Carlo code is not
-part of this repository.
+In a Monte Carlo of 180 cases (not included here), 179 land within 1 m of the target and one ends in
+a solver error.

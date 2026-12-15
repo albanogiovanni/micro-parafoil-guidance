@@ -2,80 +2,33 @@
 
 [← README](../README.md)
 
-1. [Build](#1-build)
-2. [Conventions](#2-conventions)
-3. [Input state](#3-input-state)
-4. [Wind](#4-wind)
-5. [Planning](#5-planning)
-6. [Flight loop](#6-flight-loop)
-7. [Embedded targets](#7-embedded-targets)
-8. [Troubleshooting](#8-troubleshooting)
+The examples show complete programs: [`plan.c`](../examples/plan.c) and
+[`closed_loop.c`](../examples/closed_loop.c). Each function is documented in its header in
+[`include/`](../include).
 
-## 1. Build
+## Inputs
 
-```sh
-make -j                 # build/libparafoil_guidance.a
-make -j PG_N=21         # fewer nodes: less RAM and less time per iteration
-make -j PG_MAX_ITER=30  # upper bound for SCP iterations
-make examples
-make clean
-```
+Units are SI and angles are in radians. Each plan starts from a `pg_state`:
 
-Link your program with:
-
-```sh
-cc -std=c99 -O2 -Iinclude main.c build/libparafoil_guidance.a -lm
-```
-
-> **Important:** `PG_N` and `PG_MAX_ITER` change struct sizes. Compile your program with the same
-> `-DPG_N=...` and `-DPG_MAX_ITER=...` as the library. A mismatch links without errors and fails at
-> run time.
-
-Run `make clean` after changing `CC` or `CFLAGS`.
-
-## 2. Conventions
-
-| Quantity | Convention |
+| Field | Description |
 |---|---|
-| Position | horizontal plane in metres, **origin at the landing point**, `n` = North, `e` = East |
-| Altitude | metres above the landing point |
-| Heading | radians from true North, clockwise, **relative to the air** |
-| Airspeed | horizontal speed relative to the air |
-| Turn rate | rad/s, positive = right |
-| Sink rate | m/s, positive down |
-| Wind | m/s, **where the air is going**, not where it comes from |
+| `pos` | metres North (`n`) and East (`e`) of the landing point |
+| `altitude` | metres above the landing point |
+| `heading` | from true North, clockwise, relative to the air |
+| `airspeed` | horizontal speed relative to the air |
+| `sink_rate` | positive down |
+| `wind` | where the air is going, not where it comes from |
 
-The library does not handle latitude and longitude. For distances of a few kilometres, a local
-flat approximation is enough. Subtract in `double`, since `float` loses the fine decimals:
+`altitude`, `airspeed` and `sink_rate` must be positive.
+
+**Position.** Convert latitude and longitude (in radians) to metres, subtracting in `double`:
 
 ```c
-#define EARTH_RADIUS 6371000.0
-#define DEG2RAD (3.14159265358979 / 180.0)
-
-pg_vec2 geo_to_ne(double lat, double lon, double target_lat, double target_lon)
-{
-    pg_vec2 p;
-    p.n = (float)((lat - target_lat) * DEG2RAD * EARTH_RADIUS);
-    p.e = (float)((lon - target_lon) * DEG2RAD * EARTH_RADIUS * cos(target_lat * DEG2RAD));
-    return p;
-}
+s.pos.n = (float)((lat - target_lat) * 6371000.0);
+s.pos.e = (float)((lon - target_lon) * 6371000.0 * cos(target_lat));
 ```
 
-## 3. Input state
-
-Every plan starts from a `pg_state`, with all values at the current altitude:
-
-| Field | Source |
-|---|---|
-| `pos` | GPS position converted to metres |
-| `altitude` | GPS or barometer, minus the target altitude in the same reference |
-| `sink_rate` | GPS down velocity or filtered barometer derivative |
-| `wind` | wind estimator ([section 4](#4-wind)) |
-| `heading`, `airspeed` | GPS velocity minus wind |
-
-`altitude`, `airspeed` and `sink_rate` must be greater than zero.
-
-GPS measures ground velocity, which includes the wind. Remove it to get the air-relative values:
+**Heading and airspeed.** GPS velocity includes the wind, so remove it:
 
 ```c
 pg_vec2 air = {gps_vel.n - wind.n, gps_vel.e - wind.e};
@@ -83,31 +36,11 @@ s.heading = atan2f(air.e, air.n);
 s.airspeed = hypotf(air.n, air.e);
 ```
 
-Air density is not an input: the library uses a standard model to compute how the speeds change
-on the way down.
+**Wind.** Call `pg_wind_update()` with every GPS velocity sample. It only works while turning, so fly
+a full circle before the first plan. Choose `forget` so that its memory, about `1 / (1 - forget)`
+samples, covers that circle.
 
-## 4. Wind
-
-`pg_wind` fits a circle to the GPS velocity samples. Its center is the wind and its radius is the
-airspeed.
-
-```c
-pg_wind_estimator we;
-pg_wind_init(&we, 0.98f, 2.0f);
-
-/* on every GPS sample */
-pg_wind_update(&we, gps_vel);
-if (we.valid) {
-    /* use we.wind and we.airspeed */
-}
-```
-
-- **The parafoil must turn.** In straight flight the estimator keeps its last value. Fly a full
-  circle before the first plan: a wrong wind can put the target out of reach.
-- `forget` sets the memory, about `1 / (1 - forget)` samples. It should cover a full turn.
-- `min_spread` is the minimum spread of the samples in m/s. Lower it for slow vehicles.
-
-## 5. Planning
+## Planning
 
 ```c
 pg_status st = pg_guidance_start(&g, &s, NULL, NULL);
@@ -116,76 +49,73 @@ while (st == PG_RUNNING) {
 }
 if (g.iter > 0) {
     pg_guidance_result(&g, &plan);
-    plan.t0 = now; /* the result starts at t0 = 0: move it to your clock */
+    plan.t0 = now;
 }
 ```
 
-Each call to `pg_guidance_iterate()` solves one SOCP and leaves a usable plan, so the loop can stop
-early. See [`examples/plan.c`](../examples/plan.c) for a complete program.
+- **Check `plan.eps`**, even after `PG_CONVERGED`. Near zero, the plan is flyable. At several m/s, it
+  needs speeds the vehicle does not have: the target is out of reach or `alpha3` is too small.
+- **Slow vehicles:** keep `alpha3 > alpha2 / final airspeed`. The default is only valid above 10 m/s;
+  use `alpha3 = 10` for 5 to 10 m/s.
+- **Final heading:** set `g.params.final_heading` before each plan. To land into the wind, use
+  `atan2f(-wind.e, -wind.n)`.
 
-**Final heading.** Set it before each plan, normally into the wind:
+## Flight loop
 
-```c
-g.params.final_heading = atan2f(-wind.e, -wind.n);
-```
-
-**Check `plan.eps`.** It is the velocity slack of the plan. Near zero, the plan is flyable. At
-several m/s, the plan relies on speeds the vehicle does not have, even if the status is
-`PG_CONVERGED`. Either the target is out of reach or `alpha3` is too small.
-
-**Slow vehicles.** Keep `alpha3 > alpha2 / final airspeed`, with some margin. The defaults only
-satisfy this above 10 m/s. For 5 to 10 m/s, use `alpha3 = 10`.
-
-**Reachable area.** In the remaining flight time `tf` the wind moves the vehicle `wind * tf`, and it
-can fly at most `airspeed * tf` through the air. A target is roughly reachable if:
-
-```c
-float tf = pg_time_to_altitude(&g.params, s.sink_rate, s.altitude, 0.0f);
-float dn = s.pos.n + s.wind.n * tf;
-float de = s.pos.e + s.wind.e * tf;
-bool reachable = hypotf(dn, de) < 0.8f * s.airspeed * tf; /* 0.8: margin for turns */
-```
-
-**Wind profile.** To use a different wind at each segment, pass `PG_N - 1` displacements in metres
-(wind × segment time) as the third argument of `pg_guidance_start()`. The segment time is
-`tf / (PG_N - 1)`.
-
-## 6. Flight loop
-
-| Task | Typical rate | Functions |
-|---|---|---|
-| Wind estimation | every GPS sample | `pg_wind_update` |
-| Control | 5–20 Hz | `pg_controller_update` |
-| Replanning | when needed | `pg_replan_needed`, `pg_replan` |
+Run the controller at 5 to 20 Hz, and replan when needed:
 
 ```c
 if (pg_replan_needed(&rp, &plan, now, s.pos)) {
     pg_trajectory next;
     st = pg_replan(&g, &rp, &s, &plan, now, &next);
     if ((st == PG_CONVERGED || st == PG_MAX_ITER_REACHED) && next.eps < 1.0f) {
-        plan = next; /* otherwise keep the previous plan */
+        plan = next;
     }
 }
-
-pg_controller_output out;
 pg_controller_update(&cp, &plan, now, s.pos, s.heading, &out);
-set_brakes(out.brake_asym, out.brake_sym);
+set_brakes(out.brake_asym, out.brake_sym); /* your actuators */
 ```
 
-- Use the same clock for `plan.t0`, the controller and replanning.
-- `pg_replan()` blocks for up to `rp.max_iter` iterations and always uses the constant wind of the
-  state.
-- The controller assumes that the turn rate is proportional to `brake_asym`. Set its
-  `turn_rate_max` to the measured rate at full brake, and use a lower one in `pg_params` (for
-  example 75 %) to leave margin for corrections.
-- Mapping the brake commands to actuators is up to your application.
+`pg_replan()` blocks while it iterates. The controller assumes that the turn rate is proportional to
+`brake_asym`.
 
-[`examples/closed_loop.c`](../examples/closed_loop.c) runs the whole sequence against a simple
-simulator.
+## Parameters
 
-## 7. Embedded targets
+| `pg_params` | Default | Description |
+|---|---|---|
+| `final_heading` | π/2 (East) | desired final heading |
+| `turn_rate_max` | 0.14 | maximum turn rate; set it below the real one to leave margin for control |
+| `alpha1`, `alpha2`, `alpha3` | 100, 10, 1 | weights of final distance, final heading and `eps` |
+| `eps_h` | 0.1 | fixed `eps` of the first stage |
+| `eps_cost` | 0.01 | cost change for convergence |
+| `max_iter` | 50 | maximum iterations |
+| `rho_ch`, `rho_cz`, `rho_ce` | 1.225, 2.256e-5, 4.2559 | air density model |
 
-Cross-compile for a Cortex-M4F:
+| `pg_controller_params` | Default | Description |
+|---|---|---|
+| `k_heading` | 0.5 | turn rate per rad of heading error |
+| `k_cross` | 0.002 | turn rate per metre of lateral error |
+| `k_along` | 0.01 | symmetric brake per metre ahead of the plan |
+| `sym_brake_max` | 0.5 | maximum symmetric brake |
+| `turn_rate_max` | 0.14 | measured turn rate at full brake |
+
+| `pg_replan_params` | Default | Description |
+|---|---|---|
+| `period` | 10 | seconds between replans |
+| `max_deviation` | 30 | replan earlier beyond this distance |
+| `min_time_to_go` | 15 | no replanning in the last seconds |
+| `max_iter` | 15 | maximum iterations per replan |
+
+The controller gains are a starting point: tune them on the real vehicle.
+
+## Embedded targets
+
+| Nodes | `pg_guidance` | Heap |
+|---|---|---|
+| `PG_N=31` (default) | 9.7 KB | 102 KB |
+| `PG_N=21` | 6.6 KB | 69 KB |
+
+For a Cortex-M4F with 128 KB of RAM:
 
 ```sh
 make clean
@@ -193,21 +123,18 @@ make -j CC=arm-none-eabi-gcc AR=arm-none-eabi-ar PG_N=21 \
      CFLAGS="-O2 -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16"
 ```
 
-- **RAM:** see the table in the [README](../README.md#memory). Declare `pg_guidance` as `static`.
-- **Heap:** only `pg_guidance_init()` allocates. Reserve enough heap in the linker script and check
-  the real use with `pg_heap_peak()`. If memory runs out, initialization may crash instead of
-  returning an error.
-- **Time:** measure one `pg_guidance_iterate()` on your target and choose `max_iter` from it. The
-  vehicle keeps descending while it computes.
+- Compile your program with the same `-DPG_N` as the library. A mismatch links without errors but
+  fails at run time.
+- Declare `pg_guidance` as `static`, and reserve enough heap: running out of memory during
+  initialization can crash.
+- Measure `pg_guidance_iterate()` on your target to choose `max_iter`.
 
-## 8. Troubleshooting
+## Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
-| `plan.eps` of several m/s | target out of reach, or `alpha3` too small ([section 5](#5-planning)) |
-| `PG_ERROR_INPUT` | `altitude`, `airspeed` or `sink_rate` not positive, or parameters out of range |
-| `PG_ERROR_SOLVER` | rare numerical failure, usually far from the target; keep the last plan and retry later |
+| `PG_ERROR_INPUT` | `altitude`, `airspeed` or `sink_rate` not positive, or invalid parameters |
+| `PG_ERROR_SOLVER` | rare numerical failure far from the target; keep the last plan and retry |
 | Wind never valid | not enough turning, or `min_spread` too high |
-| Constant landing offset | wrong target coordinates, wind sign or heading reference |
-| Oscillation while tracking | `k_heading` or `k_cross` too high |
-| Crash or garbage results | different `PG_N` in the library and the program, or not enough heap |
+| Constant landing offset | wrong target, wind sign or heading reference |
+| Oscillation | `k_heading` or `k_cross` too high |
