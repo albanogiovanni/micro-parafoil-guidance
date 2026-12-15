@@ -48,7 +48,9 @@ Leeman et al., *Autonomous parafoil precision landing using convex real-time opt
 control*, CEAS Space Journal, 2023. The authors' Python implementation is
 [parafoil_SCP_guidance](https://github.com/antoineleeman/parafoil_SCP_guidance).
 
-## Third-party code
+## License
 
-`qoco/` contains [QOCO](https://github.com/qoco-org/qoco) v0.3.2 (BSD-3-Clause), QDLDL (Apache-2.0)
+[MIT](LICENSE), except the third-party code in `qoco/`, which keeps its own licenses:
+
+[QOCO](https://github.com/qoco-org/qoco) v0.3.2 (BSD-3-Clause), QDLDL (Apache-2.0)
 and AMD (BSD-3-Clause), with [local changes](qoco/PATCHES.md).
