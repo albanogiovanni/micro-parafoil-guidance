@@ -2,9 +2,8 @@
 
 [← README](../README.md)
 
-The examples show complete programs: [`plan.c`](../examples/plan.c) and
-[`closed_loop.c`](../examples/closed_loop.c). Each function is documented in its header in
-[`include/`](../include).
+Each function is documented in its header in [`include/`](../include). Initialization is shown at the
+top of [`pg_guidance.h`](../include/pg_guidance.h).
 
 ## Inputs
 
@@ -46,7 +45,7 @@ Measure these in flight, with the payload you will use:
 
 - **Turn rate:** hold full asymmetric brake and time one full turn of the heading:
   `turn_rate_max = 2π / time`, in rad/s. Use the slower side. This is the value for
-  `pg_controller_params`; use a lower one in `pg_params` (`closed_loop.c` uses 75 %).
+  `pg_controller_params`; use a lower one in `pg_params` (75 % is a good start).
 - **Sink rate:** altitude lost divided by time, in steady straight flight.
 - **Airspeed:** `airspeed` of `pg_wind_estimator` after a full circle.
 

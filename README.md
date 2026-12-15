@@ -18,16 +18,12 @@ application provides:
 - the servo outputs;
 - failsafes, such as what to do when GPS or the plan is lost.
 
-The examples use a simple simulator without sensor noise, and this repository includes no flight test
-results. Test the library on your vehicle before relying on it.
+This repository includes no flight test results. Test the library on your vehicle before relying on it.
 
 ## Build
 
 ```sh
-make -j                       # build/libparafoil_guidance.a
-make examples
-./build/examples/plan         # plan one landing
-./build/examples/closed_loop  # full flight against a simple simulator
+make -j    # build/libparafoil_guidance.a
 ```
 
 To use it in your program:

@@ -1,4 +1,4 @@
-# Static library in build/.  make  /  make -j  /  make PG_N=21  /  make examples  /  make clean
+# Static library in build/.  make  /  make -j  /  make PG_N=21  /  make clean
 CC       ?= cc
 AR       ?= ar
 CFLAGS   ?= -O2
@@ -18,7 +18,6 @@ QOCO_SRC  := $(wildcard $(QOCO)/src/*.c) $(wildcard $(QOCO)/algebra/builtin/*.c)
 
 PG_OBJ    := $(PG_SRC:%.c=$(BUILD)/%.o)
 QOCO_OBJ  := $(QOCO_SRC:%.c=$(BUILD)/%.o)
-EXAMPLES  := $(patsubst %.c,$(BUILD)/%,$(wildcard examples/*.c))
 
 INC      := -Iinclude
 # -isystem silences warnings from the third-party headers in our files.
@@ -27,8 +26,6 @@ QOCO_INC := -isystem $(QOCO)/include -isystem $(QOCO)/algebra \
             -isystem $(QOCO)/lib/amd
 
 all: $(LIB)
-
-examples: $(EXAMPLES)
 
 $(LIB): $(PG_OBJ) $(QOCO_OBJ)
 	@rm -f $@
@@ -49,15 +46,11 @@ $(BUILD)/$(QOCO)/%.o: $(QOCO)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(STD) $(CFLAGS) -w $(QOCO_INC) -MMD -MP -c $< -o $@
 
-$(BUILD)/examples/%: examples/%.c $(LIB) $(DEFS_FILE)
-	@mkdir -p $(dir $@)
-	$(CC) $(STD) $(CFLAGS) $(DEFS) $(WARN) $(INC) -MMD -MP $< $(LIB) -lm -o $@
-
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: all examples clean FORCE
+.PHONY: all clean FORCE
 
 .DELETE_ON_ERROR:
 
--include $(PG_OBJ:.o=.d) $(QOCO_OBJ:.o=.d) $(EXAMPLES:=.d)
+-include $(PG_OBJ:.o=.d) $(QOCO_OBJ:.o=.d)
