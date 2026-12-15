@@ -1,49 +1,53 @@
-# Del paper al código
+# Formulation
 
 [← README](../README.md)
 
-## Dónde está cada ecuación
+How the method of [Leeman et al. (2023)](https://doi.org/10.1007/s12567-021-00406-z) maps to the
+code, and what was changed to run it in single precision.
 
-| Paper | Qué es | Dónde |
+## Equations
+
+| Paper | Description | Code |
 |---|---|---|
-| Ec. 2 | densidad ρ(z) | `atmosphere.c`: `pg_air_density` |
-| Ec. 6 | velocidades v(z), r(z) | `pg_speed_at_altitude` |
-| Ec. 7 y 9 | tiempo de descenso y de vuelo t_f | `pg_time_to_altitude` |
-| Ec. 8 | altura z(t) | `pg_altitude_at_time` |
-| Ec. 14 | u lineal entre nodos | `trajectory.c`: `pg_trajectory_sample` |
-| Ec. 16 | costo de suavidad | `socp_build.c`: `fill_cost` |
-| Ec. 18 | dinámica discreta | `socp_build.c` (igualdades) y `pg_trajectory_complete` |
-| Ec. 11 y 13 | tasa de giro δ y rumbo ψ | `pg_trajectory_complete` |
-| Ec. 24a/24b | linealización de ‖u‖ = v | `socp_build.c`: `fill_constraints` |
-| Ec. 25e | límite de tasa de giro | `fill_constraints` |
-| Ec. 25a y 26a | costo de cada etapa | `fill_cost` y `guidance.c`: `scp_cost` |
-| Algoritmo 1 | SCP en dos etapas | `guidance.c`: `pg_guidance_iterate` |
-| Ec. 29 y 30 | controlador | `controller.c` |
-| Sec. 4.2 | re-planificación | `replan.c` |
-| — | estimación de viento (no está en el paper) | `wind.c` |
+| Eq. 2 | air density ρ(z) | `atmosphere.c`: `pg_air_density` |
+| Eq. 6 | speeds v(z), r(z) | `atmosphere.c`: `pg_speed_at_altitude` |
+| Eq. 7, 9 | descent and flight time | `atmosphere.c`: `pg_time_to_altitude` |
+| Eq. 8 | altitude z(t) | `atmosphere.c`: `pg_altitude_at_time` |
+| Eq. 11, 13 | turn rate δ and heading ψ | `trajectory.c`: `pg_trajectory_complete` |
+| Eq. 14 | linear velocity between nodes | `trajectory.c`: `pg_trajectory_sample` |
+| Eq. 16 | smoothness cost | `socp_build.c`: `fill_cost` |
+| Eq. 18 | discrete dynamics | `socp_build.c`: `fill_dynamics`; `trajectory.c`: `pg_trajectory_complete` |
+| Eq. 24a, 24b | linearization of ‖u‖ = v | `socp_build.c`: `fill_constraints` |
+| Eq. 25a, 26a | cost of each stage | `socp_build.c`: `fill_cost`; `guidance.c`: `scp_cost` |
+| Eq. 25e | turn rate limit | `socp_build.c`: `fill_constraints` |
+| Eq. 29, 30 | controller | `controller.c`: `pg_controller_update` |
+| Algorithm 1 | two-stage SCP | `guidance.c`: `pg_guidance_iterate` |
+| Sec. 4.2 | replanning | `replan.c`: `pg_replan` |
 
-El SOCP completo (variables, costo y orden de las restricciones) está descrito al principio
-de `src/socp_build.c`.
+The full SOCP (variables, cost and constraint order) is described at the top of
+[`src/socp_build.c`](../src/socp_build.c).
 
-## Ajustes para `float`
+Two things differ from the paper:
 
-El método de punto interior necesita esto para funcionar en precisión simple:
+- The first axis points North instead of along the final heading, which is a separate parameter.
+- Wind estimation (`wind.c`) is an addition.
 
-- **Variables sin dimensiones.** Velocidades en unidades de V = v₀, distancias en unidades
-  de L = V·Δt, y el costo dividido por L. Sin esto, α₁·t pesaba ~1e4 frente a ~1e-3 del resto
-  y QOCO fallaba seguido.
-- **Tolerancias.** 1e-4, y 1e-2 para "inexacto" (las de fábrica, 1e-7, son para `double`).
-- **Soluciones casi factibles.** Lejos del blanco QOCO a veces se estanca. Si su mejor
-  iteración tiene residuo primal < 3e-2 (~0,5 m/s o ~3 m) se usa igual: por el Lema 1 del
-  paper, cualquier solución factible es un paso válido de SCP.
-- **Regularización.** `kkt_static_reg_P` = 1e-4 y `kkt_static_reg_A` = 1e-3. Con el valor de
-  fábrica (1e-7) no se resuelve ni el primer SOCP, y con `reg_A` diez veces más chico o más
-  grande falla entre el 15 % y el 53 % de los casos.
-- **Sin equilibrado Ruiz.** Escala cada cono con su primera fila, que en los conos de tasa de
-  giro está vacía, y da NaN.
+## Single precision
 
-Con estos ajustes, en un Monte Carlo de 180 casos (60 condiciones iniciales de la Tabla 2 ×
-3 vientos), 179 aterrizan a menos de 1 m del blanco y 1 termina en error de QOCO.
+The interior-point solver needs these changes to work in `float`:
 
-QOCO v0.3.2 tiene algunos detalles al resolver muchas veces seguidas el mismo problema;
-están explicados en [qoco/PATCHES.md](../qoco/PATCHES.md) y al principio de `src/socp_build.c`.
+- **Dimensionless variables.** Velocities are scaled by V = v₀, distances by L = V·Δt, and the cost
+  by 1/L. Without this, the cost terms range from about 1e-3 to 1e4 and the solver often fails.
+- **Tolerances.** 1e-4, and 1e-2 for inexact solutions. The QOCO defaults are meant for `double`.
+- **Nearly feasible solutions.** Far from the target, QOCO sometimes stalls. Its best iterate is
+  accepted if the primal residual is below 3e-2 (about 0.5 m/s or 3 m), since any feasible solution
+  is a valid SCP step (Lemma 1 of the paper).
+- **Regularization.** `kkt_static_reg_P` = 1e-4 and `kkt_static_reg_A` = 1e-3. With the default
+  (1e-7) not even the first SOCP is solved. The margin is narrow: changing `kkt_static_reg_A` by a
+  factor of 10 makes 15–53 % of the cases fail.
+- **No Ruiz scaling.** It scales each cone by its first row, which is empty in the turn rate cones,
+  and produces NaN.
+
+With these settings, 179 of 180 Monte Carlo cases (60 initial conditions from Table 2 of the paper
+× 3 winds) land within 1 m of the target, and one ends in a solver error. The Monte Carlo code is not
+part of this repository.
