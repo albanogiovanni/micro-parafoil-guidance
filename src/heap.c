@@ -1,14 +1,13 @@
 /*
- * malloc/calloc/free con contador, para QOCO y AMD (ver qoco/PATCHES.md).
- * Cada bloque guarda su tamaño en una cabecera para descontarlo al liberarlo.
- * Es el único estado global de la librería.
+ * Counting malloc/calloc/free for QOCO and AMD (see qoco/PATCHES.md).
+ * The counters are the only global state of the library.
  */
 #include <stdlib.h>
 #include <string.h>
 
 #include "pg_heap.h"
 
-/* Cabecera con el tamaño del bloque; el union mantiene la alineación. */
+/* Stores the block size in front of it; the union keeps the alignment. */
 typedef union {
     size_t size;
     double align_double;
@@ -40,7 +39,7 @@ void *qoco_custom_malloc(size_t size)
 void *qoco_custom_calloc(size_t count, size_t size)
 {
     if (size != 0 && count > (size_t)-1 / size) {
-        return NULL; /* count * size no entra en size_t */
+        return NULL; /* count * size overflows */
     }
     void *ptr = qoco_custom_malloc(count * size);
     if (ptr != NULL) {

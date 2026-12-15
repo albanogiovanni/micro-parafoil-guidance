@@ -1,5 +1,5 @@
 /*
- * Re-planificación en vuelo (Sec. 4.2).
+ * In-flight replanning (Sec. 4.2).
  */
 #include <math.h>
 #include <stddef.h>
@@ -21,7 +21,7 @@ bool pg_replan_needed(const pg_replan_params *p, const pg_trajectory *current,
 {
     float time_to_go = pg_trajectory_end_time(current) - t_now;
     if (time_to_go < p->min_time_to_go) {
-        return false; /* final del vuelo: seguir el último plan */
+        return false; /* end of the flight: keep the last plan */
     }
     if (t_now - current->t0 >= p->period) {
         return true;
@@ -34,8 +34,8 @@ bool pg_replan_needed(const pg_replan_params *p, const pg_trajectory *current,
 pg_status pg_replan(pg_guidance *g, const pg_replan_params *p, const pg_state *s,
                     const pg_trajectory *current, float t_now, pg_trajectory *out)
 {
-    /* Velocidades del plan actual en los nodos del plan nuevo: el paso es el
-     * mismo que calculará pg_guidance_start (tiempo restante / (N-1)). */
+    /* Velocities of the current plan at the nodes of the new one. dt must match
+     * the one computed by pg_guidance_start (time left / (N-1)). */
     float time_to_go = pg_time_to_altitude(&g->params, s->sink_rate, s->altitude, 0.0f);
     float dt = time_to_go / (float)(PG_N - 1);
     pg_vec2 vel[PG_N];
@@ -50,10 +50,10 @@ pg_status pg_replan(pg_guidance *g, const pg_replan_params *p, const pg_state *s
         st = pg_guidance_iterate(g);
     }
     if (st == PG_RUNNING) {
-        st = PG_MAX_ITER_REACHED; /* se cortó por p->max_iter */
+        st = PG_MAX_ITER_REACHED; /* stopped by p->max_iter */
     }
     if (g->iter == 0) {
-        return (st == PG_MAX_ITER_REACHED) ? PG_ERROR_INPUT : st; /* ninguna solución nueva */
+        return (st == PG_MAX_ITER_REACHED) ? PG_ERROR_INPUT : st; /* no new solution */
     }
     pg_guidance_result(g, out);
     out->t0 = t_now;

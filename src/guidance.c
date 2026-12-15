@@ -1,11 +1,11 @@
 /*
- * Guía SCP: Algoritmo 1 del paper.
+ * SCP guidance: Algorithm 1 of the paper.
  *
- * Cada iteración resuelve el SOCP de socp_build.c linealizado alrededor de
- * la solución anterior (ubar). Hay dos etapas, y cada una termina cuando
+ * Each iteration solves the SOCP of socp_build.c linearized around the previous
+ * solution (ubar). There are two stages, and each one ends when
  * |J_i - J_(i-1)| < eps_cost:
- *   1) eps fijo en eps_h (Ec. 25); se evalúa desde la tercera iteración;
- *   2) eps libre y penalizado con alpha3 (Ec. 26).
+ *   1) eps fixed at eps_h (Eq. 25), checked from the third iteration on;
+ *   2) eps free and penalized with alpha3 (Eq. 26).
  */
 #include <math.h>
 #include <string.h>
@@ -18,7 +18,7 @@
 #include "pg_trajectory.h"
 #include "socp_build.h"
 
-/* QOCO tiene que estar compilado en float (qoco_config.h) para compartir arrays. */
+/* QOCO must be built in float (qoco_config.h) to share our arrays. */
 typedef char pg_assert_qoco_float[(sizeof(QOCOFloat) == sizeof(float)) ? 1 : -1];
 typedef char pg_assert_qoco_int[(sizeof(QOCOInt) == sizeof(int)) ? 1 : -1];
 
@@ -34,16 +34,16 @@ void pg_default_params(pg_params *p)
     p->alpha2 = 10.0f;
     p->alpha3 = 1.0f;
     p->max_iter = 50;
-    p->final_heading = 1.57079633f; /* pi/2: aterrizar mirando al Este */
+    p->final_heading = 1.57079633f; /* pi/2: land facing East */
 }
 
-/* Si QOCO se estanca (pasa en float, lejos del blanco), su mejor iteración se
- * usa igual cuando el residuo primal es menor que esto (~0.5 m/s o ~3 m):
- * una solución factible ya es un paso válido de SCP (Lema 1). */
+/* If QOCO stalls (it happens in float, far from the target), its best iterate
+ * is still used when the primal residual is below this (~0.5 m/s or ~3 m): any
+ * feasible solution is a valid SCP step (Lemma 1). */
 #define PG_MAX_PRIMAL_RESIDUAL 3e-2f
 
-/* Ajustes de QOCO para float (los de fábrica son para double).
- * Se eligieron con un Monte Carlo: ver docs/formulation.md. */
+/* QOCO settings for float (its defaults are for double). Tuned with a Monte
+ * Carlo: see docs/formulation.md. */
 static void solver_settings(QOCOSettings *s)
 {
     set_default_settings(s);
@@ -52,8 +52,8 @@ static void solver_settings(QOCOSettings *s)
     s->reltol = 1e-4f;
     s->abstol_inacc = 1e-2f;
     s->reltol_inacc = 1e-2f;
-    /* La KKT está mal condicionada (las posiciones no tienen término
-     * cuadrático). Margen angosto: con reg_A x10 o /10 falla mucho más. */
+    /* The KKT system is ill-conditioned (positions have no quadratic term).
+     * Narrow margin: reg_A 10 times larger or smaller fails far more often. */
     s->kkt_static_reg_P = 1e-4f;
     s->kkt_static_reg_A = 1e-3f;
     s->kkt_static_reg_G = 1e-7f;
@@ -62,7 +62,7 @@ static void solver_settings(QOCOSettings *s)
     s->ir_tol = 1e-5f;
 }
 
-/* Discretiza el problema a partir del estado (Sec. 2.3 y 3.1.2). */
+/* Discretizes the problem from the state (Sec. 2.3 and 3.1.2). */
 static pg_status discretize(pg_guidance *g, const pg_state *s, const pg_vec2 *wind_disp)
 {
     const pg_params *p = &g->params;
@@ -70,11 +70,11 @@ static pg_status discretize(pg_guidance *g, const pg_state *s, const pg_vec2 *wi
         return PG_ERROR_INPUT;
     }
 
-    float tf = pg_time_to_altitude(p, s->sink_rate, s->altitude, 0.0f); /* Ec. 9 */
+    float tf = pg_time_to_altitude(p, s->sink_rate, s->altitude, 0.0f); /* Eq. 9 */
     g->dt = tf / (float)(PG_N - 1);
     for (int k = 0; k < PG_N; k++) {
-        float z = pg_altitude_at_time(p, s->sink_rate, s->altitude, (float)k * g->dt); /* Ec. 8 */
-        g->v[k] = pg_speed_at_altitude(p, s->airspeed, s->altitude, z);                /* Ec. 6 */
+        float z = pg_altitude_at_time(p, s->sink_rate, s->altitude, (float)k * g->dt); /* Eq. 8 */
+        g->v[k] = pg_speed_at_altitude(p, s->airspeed, s->altitude, z);                /* Eq. 6 */
     }
     for (int k = 0; k < PG_N - 1; k++) {
         if (wind_disp != NULL) {
@@ -92,8 +92,8 @@ static pg_status discretize(pg_guidance *g, const pg_state *s, const pg_vec2 *wi
     return PG_OK;
 }
 
-/* Trayectoria inicial: dirección de linealización ubar y u_k = v_k * ubar_k.
- * Sin initial_vel se vuela recto con el rumbo actual (Sec. 3.2.4). */
+/* Initial trajectory: direction ubar and u_k = v_k * ubar_k. Without
+ * initial_vel it is straight flight at the current heading (Sec. 3.2.4). */
 static void initial_guess(pg_guidance *g, const pg_vec2 *initial_vel)
 {
     pg_vec2 dir0 = {g->u0.n / g->v[0], g->u0.e / g->v[0]};
@@ -113,11 +113,12 @@ static void initial_guess(pg_guidance *g, const pg_vec2 *initial_vel)
     g->u[0] = g->u0;
 }
 
-/* Costo J de la solución actual (Ec. 25a, más alpha3 * eps en la etapa 2). */
+/* Cost J of the current solution (Eq. 25a, plus alpha3 * eps in stage 2).
+ * Must match fill_cost() in socp_build.c. */
 static float scp_cost(const pg_guidance *g)
 {
     const pg_params *p = &g->params;
-    pg_vec2 xf = g->x0; /* Ec. 18 sumada */
+    pg_vec2 xf = g->x0; /* sum of Eq. 18 */
     float smooth = 0.0f;
     for (int k = 0; k < PG_N - 1; k++) {
         xf.n += 0.5f * g->dt * (g->u[k].n + g->u[k + 1].n) + g->w[k].n;
@@ -144,14 +145,14 @@ pg_status pg_guidance_init(pg_guidance *g, const pg_params *p)
     }
     g->params = *p;
 
-    /* Un problema cualquiera, solo para darle a QOCO el patrón de las matrices. */
+    /* Dummy problem, only to give QOCO the sparsity pattern of the matrices. */
     const pg_state nominal = {{500.0f, 500.0f}, 0.0f, 1000.0f, 15.0f, 5.0f, {0.0f, 0.0f}};
     discretize(g, &nominal, NULL);
     initial_guess(g, NULL);
     g->stage = 1;
     pg_socp_fill(g);
 
-    /* AMD pide memoria por su cuenta: que use el mismo contador (heap.c). */
+    /* AMD allocates on its own: route it through the same counter (heap.c). */
     SuiteSparse_config_malloc_func_set(qoco_custom_malloc);
     SuiteSparse_config_calloc_func_set(qoco_custom_calloc);
     SuiteSparse_config_free_func_set(qoco_custom_free);
@@ -205,7 +206,7 @@ pg_status pg_guidance_iterate(pg_guidance *g)
     }
     QOCOSolver *solver = (QOCOSolver *)g->solver;
 
-    /* QOCO cambia sus ajustes cuando se estanca: se restauran en cada SOCP. */
+    /* QOCO changes its settings when it stalls: restore them for every SOCP. */
     QOCOSettings settings;
     solver_settings(&settings);
     qoco_update_settings(solver, &settings);
@@ -217,11 +218,11 @@ pg_status pg_guidance_iterate(pg_guidance *g)
     bool usable = result == QOCO_SOLVED || result == QOCO_SOLVED_INACCURATE ||
                   (isfinite(solver->sol->pres) && solver->sol->pres < PG_MAX_PRIMAL_RESIDUAL);
     if (!usable) {
-        g->status = PG_ERROR_SOLVER; /* se conserva la solución anterior */
+        g->status = PG_ERROR_SOLVER; /* keep the previous solution */
         return g->status;
     }
 
-    /* Guardar la solución y linealizar alrededor de ella (ubar = u / ||u||). */
+    /* Store the solution and linearize around it (ubar = u / ||u||). */
     pg_socp_read_solution(g, solver->sol->x);
     for (int j = 1; j < PG_N; j++) {
         float norm = hypotf(g->u[j].n, g->u[j].e);
@@ -231,7 +232,6 @@ pg_status pg_guidance_iterate(pg_guidance *g)
         }
     }
 
-    /* Convergencia */
     int i = g->iter;
     g->cost[i] = scp_cost(g);
     g->iter++;
@@ -239,7 +239,7 @@ pg_status pg_guidance_iterate(pg_guidance *g)
     if (g->stage == 2 && change < g->params.eps_cost) {
         g->status = PG_CONVERGED;
     } else if (g->stage == 1 && i > 1 && change < g->params.eps_cost) {
-        g->stage = 2; /* el próximo SOCP ya es el de la Ec. 26 */
+        g->stage = 2; /* the next SOCP is the one of Eq. 26 */
         g->stage1_iter = i;
     }
     if (g->status == PG_RUNNING && g->iter >= g->params.max_iter) {
@@ -267,7 +267,7 @@ void pg_guidance_result(const pg_guidance *g, pg_trajectory *out)
 void pg_guidance_free(pg_guidance *g)
 {
     if (g->solver != NULL) {
-        qoco_cleanup((QOCOSolver *)g->solver); /* también libera el struct del solver */
+        qoco_cleanup((QOCOSolver *)g->solver); /* also frees the solver struct */
         g->solver = NULL;
     }
 }
