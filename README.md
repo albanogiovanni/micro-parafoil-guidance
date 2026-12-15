@@ -9,6 +9,18 @@ solving one small convex problem (SOCP) per iteration.
 
 It uses single precision, depends only on `libm` and does not allocate memory after initialization.
 
+## Scope
+
+This is a library to integrate into your own flight software in C, not a complete autopilot. Your
+application provides:
+
+- navigation: position, velocity and altitude above the landing point;
+- the servo outputs;
+- failsafes, such as what to do when GPS or the plan is lost.
+
+The examples use a simple simulator without sensor noise, and this repository includes no flight test
+results. Test the library on your vehicle before relying on it.
+
 ## Build
 
 ```sh

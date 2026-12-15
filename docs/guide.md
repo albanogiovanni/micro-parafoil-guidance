@@ -40,6 +40,19 @@ s.airspeed = hypotf(air.n, air.e);
 a full circle before the first plan. Choose `forget` so that its memory, about `1 / (1 - forget)`
 samples, covers that circle.
 
+## Measuring your vehicle
+
+Measure these in flight, with the payload you will use:
+
+- **Turn rate:** hold full asymmetric brake and time one full turn of the heading:
+  `turn_rate_max = 2π / time`, in rad/s. Use the slower side. This is the value for
+  `pg_controller_params`; use a lower one in `pg_params` (`closed_loop.c` uses 75 %).
+- **Sink rate:** altitude lost divided by time, in steady straight flight.
+- **Airspeed:** `airspeed` of `pg_wind_estimator` after a full circle.
+
+Sink rate and airspeed change with altitude: `pg_state` needs the values at the current one.
+`pg_speed_at_altitude()` converts them.
+
 ## Planning
 
 ```c
@@ -78,6 +91,20 @@ set_brakes(out.brake_asym, out.brake_sym); /* your actuators */
 
 `pg_replan()` blocks while it iterates. The controller assumes that the turn rate is proportional to
 `brake_asym`.
+
+## From brakes to servos
+
+`brake_asym` goes from -1 to 1 and is positive to the right, so it pulls the right brake. `brake_sym`
+pulls both. To get each brake from 0 (released) to 1 (full):
+
+```c
+float sym = fminf(out.brake_sym, 1.0f - fabsf(out.brake_asym)); /* turning has priority */
+float right = sym + fmaxf(out.brake_asym, 0.0f);
+float left = sym + fmaxf(-out.brake_asym, 0.0f);
+```
+
+Full brake is the servo travel you used to measure `turn_rate_max`; keep it short of a stall. Check
+the direction of each servo on the ground.
 
 ## Parameters
 

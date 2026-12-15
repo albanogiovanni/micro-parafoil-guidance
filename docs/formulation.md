@@ -3,7 +3,7 @@
 [← README](../README.md)
 
 How the method of [Leeman et al. (2023)](https://doi.org/10.1007/s12567-021-00406-z) maps to the
-code, and what was changed to run it in single precision.
+code.
 
 ## Equations
 
@@ -27,18 +27,3 @@ code, and what was changed to run it in single precision.
 The full SOCP is described at the top of [`src/socp_build.c`](../src/socp_build.c). Unlike the paper,
 the first axis points North instead of along the final heading. Wind estimation (`wind.c`) is an
 addition.
-
-## Single precision
-
-The solver needs these changes to work in `float`:
-
-- **Scaling:** all variables are dimensionless. Otherwise the cost terms range from 1e-3 to 1e4.
-- **Tolerances:** 1e-4, and 1e-2 for inexact solutions.
-- **Stalled solves:** the best iterate is accepted if its primal residual is below 3e-2 (about 0.5 m/s
-  or 3 m), since any feasible solution is a valid step (Lemma 1).
-- **Regularization:** `kkt_static_reg_P` = 1e-4 and `kkt_static_reg_A` = 1e-3. The margin is narrow:
-  changing the latter by a factor of 10 makes 15–53 % of the cases fail.
-- **No Ruiz scaling:** it produces NaN with the turn rate cones.
-
-In a Monte Carlo of 180 cases (not included here), 179 land within 1 m of the target and one ends in
-a solver error.

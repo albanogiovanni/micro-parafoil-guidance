@@ -40,7 +40,7 @@ void pg_default_params(pg_params *p)
 #define PG_MAX_PRIMAL_RESIDUAL 3e-2f
 
 /* QOCO settings for float (its defaults are for double). Tuned with a Monte
- * Carlo: see docs/formulation.md. */
+ * Carlo. */
 static void solver_settings(QOCOSettings *s)
 {
     set_default_settings(s);
